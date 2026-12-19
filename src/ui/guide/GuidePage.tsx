@@ -96,6 +96,13 @@ export function GuidePage() {
             <li>Chọn <b>Country/Region: Vietnam</b>, điền họ tên, số điện thoại → <b>Text me</b> → nhập mã SMS → <b>Verify code</b>.</li>
             <li>Nhập thông tin thẻ, tích ô đồng ý điều khoản → <b>Sign up</b>. Chờ vài phút đến khi vào được <a href="https://portal.azure.com" target="_blank" rel="noreferrer">portal.azure.com</a>.</li>
           </ol>
+          <div className="tip">
+            <p><b>Nếu báo "We couldn't complete your sign-up":</b> gói dùng thử chỉ dành cho người chưa từng có tài khoản Azure, và Microsoft hay từ chối mà không nói lý do.
+              Kiểm tra địa chỉ thanh toán khớp với ngân hàng, thẻ đã mở thanh toán quốc tế, thử trình duyệt khác và tắt VPN.
+              Vẫn lỗi thì đăng ký thẳng gói <b>Pay-as-you-go</b> (trả theo dùng) ở{' '}
+              <a href="https://azure.microsoft.com/pricing/purchase-options/pay-as-you-go" target="_blank" rel="noreferrer">azure.microsoft.com/pricing/purchase-options/pay-as-you-go</a>.
+              Gói này không có 200 USD dùng thử, nhưng dịch vụ Speech gói <b>Free F0</b> vẫn miễn phí: ở Bước 2 nhớ chọn <b>Free F0</b> (không chọn Standard S0), vẫn làm Bước 4, và bỏ qua Bước 5.</p>
+          </div>
           <h3>Bước 2: Tạo dịch vụ Speech</h3>
           <ol>
             <li>Ở portal.azure.com, gõ <b>Speech</b> vào ô tìm kiếm trên cùng → chọn <b>Speech services</b> (biểu tượng micro). Đừng chọn "Azure AI Foundry" hay "multi-service": các loại đó không có gói miễn phí.</li>
@@ -124,7 +131,7 @@ export function GuidePage() {
           <p>Đây chỉ là email báo, Azure không tự dừng dịch vụ. Với gói <b>Free F0</b> thì không bị tính tiền:
             hết lượt miễn phí trong tháng (khoảng 5 giờ âm thanh), dịch vụ tạm ngừng đến tháng sau và trang báo "Chưa chấm được, sẽ chấm sau".</p>
           <h3>Bước 5: Sau 30 ngày</h3>
-          <p>Microsoft yêu cầu nâng cấp tài khoản lên <b>Pay-as-you-go</b> trong 30 ngày đầu, nếu không dịch vụ sẽ bị tắt (kể cả gói miễn phí).
+          <p>(Bỏ qua nếu đã đăng ký thẳng gói Pay-as-you-go.) Microsoft yêu cầu nâng cấp tài khoản lên <b>Pay-as-you-go</b> trong 30 ngày đầu, nếu không dịch vụ sẽ bị tắt (kể cả gói miễn phí).
             Khi portal hiện dòng nhắc (hoặc vào <b>Subscriptions</b> → <b>Upgrade</b>), chọn hỗ trợ <b>Basic</b> (miễn phí) → <b>Upgrade</b>.
             Sau đó gói Free F0 vẫn miễn phí; thẻ chỉ bị trừ tiền nếu mẹ tự đổi sang gói trả phí S0.</p>
           <p className="small muted">Giá và mức miễn phí do Microsoft đặt và có thể đổi. Số liệu trên lấy khi viết hướng dẫn (tháng 12/2026).
@@ -207,6 +214,7 @@ export function GuidePage() {
             <thead><tr><th>Hiện tượng</th><th>Cách xử lý</th></tr></thead>
             <tbody>
               <tr><td>Bé nói mà máy báo "Micro chưa bật" hoặc không nghe gì</td><td>Bấm biểu tượng ổ khoá cạnh địa chỉ trang → <b>Microphone</b> → <b>Allow</b>, rồi tải lại trang. Kiểm tra micro có bị tắt tiếng (phím F4/F5 có hình micro trên một số laptop), hoặc cắm lại tai nghe. Trong Windows: Settings → Privacy &amp; security → Microphone → bật cho trình duyệt.</td></tr>
+              <tr><td>Đăng ký Azure báo "We couldn't complete your sign-up"</td><td>Đăng ký thẳng gói Pay-as-you-go (xem mục 3), rồi tạo dịch vụ Speech gói <b>Free F0</b>: vẫn miễn phí.</td></tr>
               <tr><td>"Khoá Azure không đúng"</td><td>Vào Chỗ của mẹ → Khoá Azure, dán lại KEY 1 và chọn đúng vùng như ô Location/Region trong Azure.</td></tr>
               <tr><td>Bé thấy "Chưa chấm được, sẽ chấm sau"</td><td>Do mất mạng hoặc hết lượt miễn phí tháng này. Bé vẫn học tiếp được; máy tự chấm lại khi có mạng. Hết lượt miễn phí thì chờ sang tháng, hoặc đổi dịch vụ sang gói S0 (trả theo dùng).</td></tr>
               <tr><td>Không mở được file video</td><td>Dùng file .mp4 (H.264) nếu được. File quá 1 GB thì cắt ngắn hoặc tải lại với chất lượng thấp hơn (720p là đủ).</td></tr>

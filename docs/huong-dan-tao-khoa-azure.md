@@ -30,6 +30,20 @@ Khoá này dùng để trang web tách lời từ video và chấm phát âm cho
 6. Tích ô đồng ý điều khoản → **Sign up**.
 7. Chờ vài phút. Xong sẽ vào trang quản lý **Azure portal** (https://portal.azure.com).
 
+### Nếu báo "We couldn't complete your sign-up"
+
+Gói dùng thử miễn phí chỉ dành cho người **chưa từng có** tài khoản Azure nào, và Microsoft hay từ chối
+mà không nói rõ lý do. Thử theo thứ tự:
+
+1. Kiểm tra địa chỉ thanh toán khớp với địa chỉ ngân hàng đang lưu, thẻ đã mở thanh toán quốc tế/trực tuyến,
+   không dùng thẻ ảo hay thẻ trả trước.
+2. Thử trình duyệt khác (hoặc cửa sổ ẩn danh), tắt VPN nếu có.
+3. Vẫn lỗi thì **bỏ gói dùng thử, đăng ký thẳng gói Pay-as-you-go** (trả theo dùng):
+   https://azure.microsoft.com/pricing/purchase-options/pay-as-you-go
+   Không có 200 USD dùng thử, nhưng **dịch vụ Speech gói Free F0 vẫn miễn phí** như bình thường.
+   Chỉ cần ở Bước 2 chọn đúng **Free F0** (không chọn **Standard S0**), và vẫn làm Bước 4 (cảnh báo chi tiêu) cho yên tâm.
+   Đăng ký kiểu này thì bỏ qua Bước 5.
+
 **Về tiền:** tài khoản mới có 200 USD dùng thử trong 30 ngày. Dịch vụ giọng nói gói **Free F0**
 thì miễn phí lâu dài (khoảng 5 giờ âm thanh mỗi tháng). Xem thêm Bước 5 về việc sau 30 ngày.
 
@@ -93,6 +107,8 @@ chỉ tạm ngừng đến tháng sau (trang web sẽ báo "Chưa chấm đượ
 
 ## Bước 5: Sau 30 ngày dùng thử
 
+(Bỏ qua bước này nếu bạn đã đăng ký thẳng gói Pay-as-you-go.)
+
 Microsoft yêu cầu **nâng cấp lên Pay-as-you-go** trong vòng 30 ngày, nếu không tài khoản và dịch vụ sẽ
 bị tắt (kể cả gói Free F0).
 
@@ -117,6 +133,7 @@ tự tạo tài khoản riêng theo đúng hướng dẫn này.
 | Hiện tượng | Cách xử lý |
 |---|---|
 | Thẻ bị từ chối khi đăng ký | Gọi ngân hàng mở chức năng thanh toán quốc tế/trực tuyến, hoặc dùng thẻ khác |
+| "We couldn't complete your sign-up" | Xem mục "Nếu báo We couldn't complete your sign-up" ở Bước 1: đăng ký thẳng Pay-as-you-go, rồi chọn gói Speech **Free F0** |
 | Không nhận được SMS | Bấm **Call me** để nhận cuộc gọi đọc mã |
 | "Free F0" bị mờ | Đổi vùng sang **East US**, hoặc kiểm tra đã có dịch vụ Speech miễn phí khác chưa |
 | Trang web báo "Khoá không đúng" | Kiểm tra đã copy đủ KEY 1 và chọn đúng vùng như **Location/Region** |
@@ -125,5 +142,6 @@ tự tạo tài khoản riêng theo đúng hướng dẫn này.
 Nguồn tham khảo của Microsoft:
 - Tài khoản miễn phí: https://azure.microsoft.com/free
 - Câu hỏi thường gặp về dùng thử: https://azure.microsoft.com/pricing/free-trial-faq/
+- Xử lý lỗi khi đăng ký Azure: https://learn.microsoft.com/azure/cost-management-billing/troubleshoot-subscription/troubleshoot-azure-sign-up
 - Bảng giá dịch vụ giọng nói: https://azure.microsoft.com/pricing/details/speech/
 - Tạo dịch vụ Speech: https://learn.microsoft.com/en-us/training/modules/create-speech-enabled-apps/2-create-speech-service
