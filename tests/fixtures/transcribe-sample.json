@@ -1,0 +1,23 @@
+{
+  "_note": "Dạng theo tài liệu fast transcription của Microsoft; thay bằng mẫu thật sau khi chạy Task 1.",
+  "durationMilliseconds": 9000,
+  "combinedPhrases": [{ "text": "Hello. What's your name? My name is Lily. Nice to meet you." }],
+  "phrases": [
+    { "offsetMilliseconds": 400, "durationMilliseconds": 2200, "text": "Hello. What's your name?", "locale": "en-US", "confidence": 0.95, "speaker": 1,
+      "words": [
+        { "text": "Hello", "offsetMilliseconds": 400, "durationMilliseconds": 500 },
+        { "text": "What's", "offsetMilliseconds": 1200, "durationMilliseconds": 400 },
+        { "text": "your", "offsetMilliseconds": 1600, "durationMilliseconds": 300 },
+        { "text": "name", "offsetMilliseconds": 1900, "durationMilliseconds": 700 } ] },
+    { "offsetMilliseconds": 3000, "durationMilliseconds": 2400, "text": "My name is Lily. Nice to meet you.", "locale": "en-US", "confidence": 0.93, "speaker": 2,
+      "words": [
+        { "text": "My", "offsetMilliseconds": 3000, "durationMilliseconds": 200 },
+        { "text": "name", "offsetMilliseconds": 3200, "durationMilliseconds": 300 },
+        { "text": "is", "offsetMilliseconds": 3500, "durationMilliseconds": 200 },
+        { "text": "Lily", "offsetMilliseconds": 3700, "durationMilliseconds": 500 },
+        { "text": "Nice", "offsetMilliseconds": 4400, "durationMilliseconds": 300 },
+        { "text": "to", "offsetMilliseconds": 4700, "durationMilliseconds": 100 },
+        { "text": "meet", "offsetMilliseconds": 4800, "durationMilliseconds": 300 },
+        { "text": "you", "offsetMilliseconds": 5100, "durationMilliseconds": 300 } ] }
+  ]
+}

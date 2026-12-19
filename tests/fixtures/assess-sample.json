@@ -1,0 +1,16 @@
+{
+  "_note": "Dạng JSON chi tiết của Pronunciation Assessment theo tài liệu Microsoft; thay bằng mẫu thật sau Task 1.",
+  "RecognitionStatus": "Success",
+  "DisplayText": "My name Lily.",
+  "NBest": [{
+    "Confidence": 0.9,
+    "Lexical": "my name lily",
+    "PronunciationAssessment": { "AccuracyScore": 82, "FluencyScore": 64, "CompletenessScore": 75, "ProsodyScore": 58, "PronScore": 70 },
+    "Words": [
+      { "Word": "my", "Offset": 1000000, "Duration": 2000000, "PronunciationAssessment": { "AccuracyScore": 95, "ErrorType": "None" } },
+      { "Word": "name", "Offset": 3000000, "Duration": 3000000, "PronunciationAssessment": { "AccuracyScore": 72, "ErrorType": "None" } },
+      { "Word": "is", "Offset": 0, "Duration": 0, "PronunciationAssessment": { "AccuracyScore": 0, "ErrorType": "Omission" } },
+      { "Word": "lily", "Offset": 6000000, "Duration": 4000000, "PronunciationAssessment": { "AccuracyScore": 45, "ErrorType": "Mispronunciation" } }
+    ]
+  }]
+}
