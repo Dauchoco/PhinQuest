@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "screenshots": "playwright test -c scripts/playwright.config.ts screenshots --trace off",
+    "guide-pdf": "playwright test -c scripts/playwright.config.ts guide-pdf --trace off"
   },
   "dependencies": {
     "fflate": "^0.8.4",

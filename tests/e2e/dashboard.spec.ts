@@ -1,33 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { completeSetup, importLesson, mockSpeech, readDb, samplePhrases } from './helpers';
-
-/** Ghi thẳng các lượt thử mẫu vào IndexedDB (14 ngày, cả hai phần). */
-async function seedAttempts(page: import('@playwright/test').Page, lessonId: string) {
-  const sentences = await readDb<any[]>(page, 'sentences');
-  await page.evaluate(async ({ lessonId, sentences }) => {
-    const db = await new Promise<IDBDatabase>((r) => { const q = indexedDB.open('luyen-noi'); q.onsuccess = () => r(q.result); });
-    const tx = db.transaction(['attempts', 'recordings'], 'readwrite');
-    const now = Date.now();
-    let n = 0;
-    for (let day = 13; day >= 0; day--) {
-      if (day % 3 === 1) continue;
-      for (const s of sentences) {
-        const base = 45 + (13 - day) * 3 + (s.order % 2) * 6;
-        const id = `seed${n++}`;
-        tx.objectStore('recordings').put(new Blob(['x'], { type: 'audio/webm' }), 'rec' + id);
-        tx.objectStore('attempts').put({
-          id, lessonId, sentenceId: s.id, sentenceText: s.text, locale: 'en-US', mode: day % 2 ? 'roleplay' : 'practice',
-          createdAt: now - day * 86_400_000 - (4 - s.order) * 60_000, durationSec: 3, recordingId: 'rec' + id, status: 'scored',
-          components: { accuracy: Math.min(98, base + 5), completeness: Math.min(100, base + 20), fluency: base - 10, prosody: base - 15 },
-          words: s.text.split(' ').map((w: string, i: number) => ({ word: w, accuracy: i === 1 && day > 4 ? 40 : 90, errorType: i === 1 && day > 4 ? 'Mispronunciation' : 'None' })),
-          raw: null,
-        });
-      }
-    }
-    await new Promise((r) => { tx.oncomplete = r; });
-    db.close();
-  }, { lessonId, sentences });
-}
+import { completeSetup, importLesson, mockSpeech, samplePhrases, seedAttempts } from './helpers';
 
 test('thống kê: thẻ số, biểu đồ, từ hay sai, từng bài; đổi cách tính thì số đổi', async ({ page }) => {
   await mockSpeech(page, { phrases: samplePhrases });
