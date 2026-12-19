@@ -143,6 +143,17 @@ export async function listAttempts(
   return list.sort((a, b) => a.createdAt - b.createdAt);
 }
 
+export async function deleteAttempt(id: string): Promise<void> {
+  const db = await openAppDb();
+  const tx = db.transaction(['attempts', 'recordings', 'pendingAudio'], 'readwrite');
+  const a = await tx.objectStore('attempts').get(id);
+  if (a?.recordingId) await tx.objectStore('recordings').delete(a.recordingId);
+  await tx.objectStore('pendingAudio').delete(id);
+  await tx.objectStore('attempts').delete(id);
+  await tx.done;
+  await touchData();
+}
+
 // ---- Bản ghi giọng bé ----
 export async function getRecording(id: string): Promise<Blob | undefined> {
   return (await openAppDb()).get('recordings', id);

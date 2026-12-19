@@ -84,3 +84,15 @@ export async function readDb<T = any>(page: Page, store: string, key?: string): 
     return out;
   }, { store, key });
 }
+
+/** launchOptions cho test.use: micro giả đọc từ file. */
+export function micFrom(file: string | null, allowMic = true) {
+  const args = ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'];
+  if (allowMic) args.push('--use-fake-ui-for-media-stream');
+  if (file) args.push(`--use-file-for-fake-audio-capture=${file}`);
+  return { launchOptions: { executablePath: process.env.PW_CHROMIUM_PATH || undefined, args } };
+}
+
+export async function countAttempts(page: Page): Promise<number> {
+  return (await readDb<any[]>(page, 'attempts')).length;
+}
