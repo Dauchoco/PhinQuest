@@ -36,4 +36,5 @@ export async function completeSetup(page: Page) {
     });
   });
   await page.goto('/#/');
+  await page.reload();
 }

@@ -66,3 +66,14 @@ input, select, textarea { font: inherit; }
 .kid { min-height: 100vh; background: var(--bg); }
 .kid h1 { font-size: 2rem; }
 .kid-corner { position: fixed; top: 12px; right: 12px; font-size: 0.85rem; opacity: 0.7; }
+
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 32px; border: 3px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: #fffdf9; text-align: center; }
+.dropzone.over { border-color: var(--blue); background: #eef5ff; }
+.preview-video { width: 100%; max-height: 420px; background: black; border-radius: 12px; }
+.stage-list { list-style: none; padding: 0; margin: 0; }
+.stage-list li { padding: 4px 0; color: var(--muted); }
+.stage-list li.current { color: var(--ink); font-weight: 700; }
+.stage-list li.done { color: var(--green); }
+.progress-indeterminate { height: 8px; background: #f1ebe2; border-radius: 99px; overflow: hidden; }
+.progress-indeterminate span { display: block; height: 100%; width: 30%; background: var(--primary); border-radius: 99px; animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
