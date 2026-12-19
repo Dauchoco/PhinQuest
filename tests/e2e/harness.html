@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="UTF-8" /><title>harness</title></head>
+<body>
+<script type="module">
+  import { decodeSegment } from '/src/audio/decode.ts';
+  import { encodeWav } from '/src/audio/wav.ts';
+  window.lib = { decodeSegment, encodeWav };
+  window.libReady = true;
+</script>
+</body></html>
