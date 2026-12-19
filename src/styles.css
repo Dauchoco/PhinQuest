@@ -175,3 +175,7 @@ input, select, textarea { font: inherit; }
 .detail-row:last-child { border-bottom: none; }
 .attempt-chip { display: inline-flex; align-items: center; gap: 4px; background: white; border: 1px solid var(--line); border-radius: 999px; padding: 2px 4px 2px 10px; }
 .detail-text { font-weight: 600; }
+.backup-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.backup-choice { border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.plain-fieldset { border: none; padding: 0; margin: 0; }
+.plain-fieldset legend { font-weight: 600; margin-bottom: 8px; }
