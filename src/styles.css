@@ -1,0 +1,68 @@
+:root {
+  --bg: #fff8ee;
+  --paper: #ffffff;
+  --ink: #2d2a26;
+  --muted: #6f6a63;
+  --line: #eadfce;
+  --primary: #ff7a45;
+  --primary-dark: #e25d27;
+  --blue: #2f80ed;
+  --green: #27ae60;
+  --orange: #f2994a;
+  --red: #eb5757;
+  --grey: #c9c3ba;
+  --radius: 18px;
+  --shadow: 0 4px 0 rgba(45, 42, 38, 0.08), 0 8px 24px rgba(45, 42, 38, 0.08);
+  font-family: 'Segoe UI', 'Nunito', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+h1, h2, h3 { line-height: 1.25; margin: 0 0 12px; }
+a { color: var(--blue); }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.5; }
+input, select, textarea { font: inherit; }
+
+.page { max-width: 1040px; margin: 0 auto; padding: 24px; }
+.card { background: var(--paper); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px; }
+.stack > * + * { margin-top: 16px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); }
+.small { font-size: 0.9rem; }
+
+.btn { border: none; border-radius: 999px; padding: 10px 20px; background: #f1ebe2; color: var(--ink); font-weight: 600; }
+.btn:hover:not(:disabled) { filter: brightness(0.96); }
+.btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 0 var(--primary-dark); }
+.btn-danger { background: #fde8e8; color: #b42318; }
+.btn-link { background: none; border: none; color: var(--blue); padding: 4px 6px; text-decoration: underline; }
+.btn-big { font-size: 1.4rem; padding: 16px 32px; }
+.btn-huge { font-size: 1.8rem; padding: 20px 44px; }
+.btn-icon { border: none; background: #f1ebe2; border-radius: 12px; padding: 6px 10px; min-width: 40px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field label { font-weight: 600; }
+.field input, .field select, .field textarea { border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; background: white; }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--blue); }
+
+.banner { border-radius: 14px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; }
+.banner-info { background: #e8f1fd; }
+.banner-warn { background: #fff1e0; }
+.banner-error { background: #fde8e8; }
+.banner-ok { background: #e6f6ec; }
+
+/* ---- Phụ huynh ---- */
+.parent { min-height: 100vh; background: #f7f5f1; }
+.parent-nav { background: white; border-bottom: 1px solid var(--line); }
+.parent-nav .inner { max-width: 1040px; margin: 0 auto; padding: 10px 24px; display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.parent-nav a { text-decoration: none; color: var(--ink); padding: 8px 12px; border-radius: 10px; font-weight: 600; }
+.parent-nav a.active { background: #fff1e0; color: var(--primary-dark); }
+.parent-nav .brand { font-weight: 800; margin-right: 12px; }
+
+/* ---- Bé ---- */
+.kid { min-height: 100vh; background: var(--bg); }
+.kid h1 { font-size: 2rem; }
+.kid-corner { position: fixed; top: 12px; right: 12px; font-size: 0.85rem; opacity: 0.7; }
