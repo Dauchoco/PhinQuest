@@ -38,3 +38,49 @@ export async function completeSetup(page: Page) {
   await page.goto('/#/');
   await page.reload();
 }
+
+export const samplePhrases = [
+  { speaker: 1, startMs: 0, endMs: 2000, text: 'Do you have a pet?', words: [
+    { text: 'Do', startMs: 0, endMs: 300 }, { text: 'you', startMs: 300, endMs: 600 }, { text: 'have', startMs: 600, endMs: 900 },
+    { text: 'a', startMs: 900, endMs: 1000 }, { text: 'pet', startMs: 1000, endMs: 1800 } ] },
+  { speaker: 2, startMs: 2500, endMs: 4500, text: 'Yes, I have a dog.', words: [
+    { text: 'Yes', startMs: 2500, endMs: 2900 }, { text: 'I', startMs: 3000, endMs: 3200 }, { text: 'have', startMs: 3200, endMs: 3500 },
+    { text: 'a', startMs: 3500, endMs: 3600 }, { text: 'dog', startMs: 3600, endMs: 4400 } ] },
+  { speaker: 1, startMs: 5000, endMs: 6500, text: 'What is its name?', words: [
+    { text: 'What', startMs: 5000, endMs: 5300 }, { text: 'is', startMs: 5300, endMs: 5500 }, { text: 'its', startMs: 5500, endMs: 5800 },
+    { text: 'name', startMs: 5800, endMs: 6400 } ] },
+  { speaker: 2, startMs: 7000, endMs: 8500, text: 'Its name is Max.', words: [
+    { text: 'Its', startMs: 7000, endMs: 7300 }, { text: 'name', startMs: 7300, endMs: 7600 }, { text: 'is', startMs: 7600, endMs: 7800 },
+    { text: 'Max', startMs: 7800, endMs: 8400 } ] },
+];
+
+/** Thêm bài qua giao diện (Azure giả phải đã cài bằng mockSpeech). Trả về id bài. */
+export async function importLesson(page: Page, from = '0:02', to = '0:12', save = true): Promise<string> {
+  await page.goto('/#/me/them-bai');
+  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  await page.waitForFunction(() => (document.querySelector('#range-to') as HTMLInputElement)?.value !== '0:00');
+  await page.getByLabel('Từ (phút:giây)').fill(from);
+  await page.getByLabel('Đến (phút:giây)').fill(to);
+  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await page.waitForURL(/#\/me\/bai\//);
+  const id = page.url().split('/bai/')[1];
+  if (save) {
+    await page.getByRole('button', { name: 'Lưu bài' }).first().click();
+    await page.waitForURL(/#\/me$/);
+  }
+  return id;
+}
+
+/** Đọc một bản ghi trong IndexedDB. */
+export async function readDb<T = any>(page: Page, store: string, key?: string): Promise<T> {
+  return page.evaluate(async ({ store, key }) => {
+    const db = await new Promise<IDBDatabase>((r) => { const q = indexedDB.open('luyen-noi'); q.onsuccess = () => r(q.result); });
+    const out = await new Promise<any>((r) => {
+      const os = db.transaction(store).objectStore(store);
+      const q = key === undefined ? os.getAll() : os.get(key);
+      q.onsuccess = () => r(q.result);
+    });
+    db.close();
+    return out;
+  }, { store, key });
+}

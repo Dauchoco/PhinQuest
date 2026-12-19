@@ -1,3 +1,198 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import type { Lesson, Sentence } from '../../db/schema';
+import { getLesson, getVideo, listSentences, replaceSentences, saveLesson, saveVideo } from '../../db/db';
+import { deleteSentence, mergeWithPrevious, setSpeaker, setText, setTimes, splitSentence } from '../../lesson/edit';
+import { formatTime } from '../../lesson/time';
+import { SegmentPlayer, type SegmentPlayerHandle } from '../common/SegmentPlayer';
+import { Banner } from '../common/Banner';
+
+const SPEAKER_CYCLE = ['A', 'B'];
+
 export function LessonEditorPage() {
-  return <div className="page">Đang làm…</div>;
+  const { lessonId = '' } = useParams();
+  const navigate = useNavigate();
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [sentences, setSentences] = useState<Sentence[]>([]);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [splitting, setSplitting] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const player = useRef<SegmentPlayerHandle>(null);
+
+  useEffect(() => {
+    let url: string | null = null;
+    void (async () => {
+      const l = await getLesson(lessonId);
+      if (!l) { setNotFound(true); return; }
+      setLesson(l);
+      setSentences(await listSentences(lessonId));
+      const v = l.videoId ? await getVideo(l.videoId) : undefined;
+      if (v) { url = URL.createObjectURL(v.blob); setVideoUrl(url); } else setMissing(true);
+    })();
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [lessonId]);
+
+  useEffect(() => {
+    if (!lesson?.coverImage) { setCoverPreview(null); return; }
+    const u = URL.createObjectURL(lesson.coverImage);
+    setCoverPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [lesson?.coverImage]);
+
+  const speakers = useMemo(() => {
+    const set = new Set([...Object.keys(lesson?.speakerNames ?? {}), ...sentences.map((s) => s.speaker)]);
+    return [...set].sort();
+  }, [lesson, sentences]);
+
+  if (notFound) return <div className="card"><p>Không tìm thấy bài này.</p></div>;
+  if (!lesson) return null;
+
+  const patch = (p: Partial<Lesson>) => setLesson({ ...lesson, ...p });
+  const nextSpeaker = (cur: string) => {
+    const cycle = speakers.length > 2 ? speakers : SPEAKER_CYCLE;
+    return cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+  };
+  const now = () => player.current?.currentTime() ?? 0;
+
+  async function save() {
+    if (!lesson) return;
+    setSaving(true);
+    const names = { ...lesson.speakerNames };
+    for (const sp of speakers) if (!names[sp]?.trim()) names[sp] = sp;
+    await replaceSentences(lesson.id, sentences);
+    await saveLesson({ ...lesson, speakerNames: names, status: 'ready', updatedAt: Date.now() });
+    navigate('/me');
+  }
+
+  async function replaceVideo(f: File | undefined) {
+    if (!f || !lesson) return;
+    const id = crypto.randomUUID();
+    await saveVideo({ id, blob: f, fileName: f.name, mimeType: f.type });
+    const next = { ...lesson, videoId: id, videoFileName: f.name };
+    await saveLesson(next);
+    setLesson(next);
+    setVideoUrl(URL.createObjectURL(f));
+    setMissing(false);
+  }
+
+  return (
+    <div className="stack">
+      <div className="card stack">
+        <div className="row">
+          <h1 style={{ margin: 0 }}>Cài đặt bài</h1>
+          {lesson.status === 'draft' && <span className="badge">Chưa lưu — bé chưa thấy bài này</span>}
+          <span className="spacer" />
+          <button className="btn btn-primary btn-big" onClick={save} disabled={saving || sentences.length === 0}>Lưu bài</button>
+        </div>
+        <div className="editor-top">
+          <div className="stack">
+            <div className="field">
+              <label htmlFor="lesson-title">Tên bài</label>
+              <input id="lesson-title" value={lesson.title} onChange={(e) => patch({ title: e.target.value })} />
+            </div>
+            <div className="row">
+              {speakers.map((sp) => (
+                <div className="field" key={sp}>
+                  <label htmlFor={`speaker-${sp}`}>Tên vai {sp}</label>
+                  <input id={`speaker-${sp}`} aria-label={`Tên vai ${sp}`} value={lesson.speakerNames[sp] ?? sp} style={{ width: 160 }}
+                    onChange={(e) => patch({ speakerNames: { ...lesson.speakerNames, [sp]: e.target.value } })} />
+                </div>
+              ))}
+            </div>
+            <div className="field">
+              <label htmlFor="lesson-locale">Giọng chấm điểm</label>
+              <select id="lesson-locale" value={lesson.locale} onChange={(e) => patch({ locale: e.target.value as Lesson['locale'] })}>
+                <option value="en-US">Giọng Mỹ (en-US) — có chấm ngữ điệu</option>
+                <option value="en-GB">Giọng Anh (en-GB) — không chấm ngữ điệu</option>
+              </select>
+            </div>
+            <div className="row">
+              {coverPreview ? <img src={coverPreview} alt="Ảnh bìa" className="cover-thumb" /> : <div className="cover-thumb empty">Chưa có ảnh bìa</div>}
+              <button className="btn" disabled={!videoUrl}
+                onClick={async () => { const b = await player.current?.snapshot(); if (b) patch({ coverImage: b }); }}>
+                Dùng khung hình đang dừng làm ảnh bìa
+              </button>
+            </div>
+          </div>
+          <div className="stack">
+            {missing && (
+              <Banner kind="warn">
+                <div className="stack">
+                  <span>Bài này chưa có video (khôi phục từ bản sao lưu gọn). Hãy chọn lại file "{lesson.videoFileName}".</span>
+                  <input type="file" accept="video/*" aria-label="Chọn lại file video" onChange={(e) => replaceVideo(e.target.files?.[0])} />
+                </div>
+              </Banner>
+            )}
+            {videoUrl && (
+              <SegmentPlayer ref={player} src={videoUrl} cover={lesson.subtitleCover} editableCover showControls
+                range={{ start: lesson.rangeStartSec, end: lesson.rangeEndSec }}
+                onCoverChange={(c) => patch({ subtitleCover: c })} />
+            )}
+            <label className="row">
+              <input type="checkbox" checked={lesson.subtitleCover.enabled}
+                onChange={(e) => patch({ subtitleCover: { ...lesson.subtitleCover, enabled: e.target.checked } })} />
+              <span><strong>Che phụ đề</strong> — kéo ô xám đè lên chỗ có chữ, kéo góc dưới phải để đổi cỡ</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div className="card stack">
+        <h2>Các câu ({sentences.length})</h2>
+        <p className="muted small">Bấm ▶ để nghe thử. Bấm vào ô người nói để đổi A ↔ B. Dùng −/+ để nhích 0,1 giây, ⦿ để đặt theo chỗ video đang dừng.</p>
+        {sentences.map((s, i) => (
+          <div key={s.id} className="sentence-row" data-testid="sentence-row">
+            <span className="num">{i + 1}</span>
+            <button className={`speaker-chip sp-${s.speaker}`} aria-label={`Người nói câu ${i + 1}: ${s.speaker}`}
+              onClick={() => setSentences(setSpeaker(sentences, s.id, nextSpeaker(s.speaker)))}>
+              {lesson.speakerNames[s.speaker] || s.speaker}
+            </button>
+            <div className="times">
+              <TimeEdit label="Đầu" value={s.startSec}
+                onChange={(v) => setSentences(setTimes(sentences, s.id, v, s.endSec))} onHere={() => setSentences(setTimes(sentences, s.id, now(), s.endSec))} />
+              <TimeEdit label="Cuối" value={s.endSec}
+                onChange={(v) => setSentences(setTimes(sentences, s.id, s.startSec, v))} onHere={() => setSentences(setTimes(sentences, s.id, s.startSec, now()))} />
+            </div>
+            <input className="sentence-text" aria-label={`Lời thoại câu ${i + 1}`} value={s.text}
+              onChange={(e) => setSentences(setText(sentences, s.id, e.target.value))} />
+            <div className="row actions">
+              <button className="btn-icon" aria-label={`Nghe thử câu ${i + 1}`} onClick={() => player.current?.playSegment(s.startSec, s.endSec)}>▶</button>
+              <button className="btn-icon" aria-label={`Tách câu ${i + 1}`} onClick={() => setSplitting(splitting === s.id ? null : s.id)}>✂</button>
+              <button className="btn-icon" aria-label={`Gộp câu ${i + 1} với câu trên`} disabled={i === 0}
+                onClick={() => setSentences(mergeWithPrevious(sentences, s.id))}>⤒</button>
+              <button className="btn-icon" aria-label={`Xoá câu ${i + 1}`} onClick={() => setSentences(deleteSentence(sentences, s.id))}>🗑</button>
+            </div>
+            {splitting === s.id && (
+              <div className="split-picker">
+                <span className="small muted">Bấm vào từ sẽ bắt đầu câu mới:</span>
+                {s.text.trim().split(/\s+/).map((w, wi) => wi === 0 ? <span key={wi} className="word-static">{w}</span> : (
+                  <button key={wi} className="word-btn" aria-label={`Tách trước "${w}"`}
+                    onClick={() => { setSentences(splitSentence(sentences, s.id, wi)); setSplitting(null); }}>{w}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+        <div className="row">
+          <span className="spacer" />
+          <button className="btn btn-primary btn-big" onClick={save} disabled={saving || sentences.length === 0}>Lưu bài</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TimeEdit({ label, value, onChange, onHere }: { label: string; value: number; onChange: (v: number) => void; onHere: () => void }) {
+  return (
+    <span className="time-edit">
+      <span className="small muted">{label}</span>
+      <button className="btn-icon" aria-label={`${label} lùi 0,1 giây`} onClick={() => onChange(value - 0.1)}>−</button>
+      <span className="time">{formatTime(value, true)}</span>
+      <button className="btn-icon" aria-label={`${label} tiến 0,1 giây`} onClick={() => onChange(value + 0.1)}>+</button>
+      <button className="btn-icon" aria-label={`${label}: đặt tại chỗ video đang dừng`} title="Đặt tại chỗ video đang dừng" onClick={onHere}>⦿</button>
+    </span>
+  );
 }
