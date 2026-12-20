@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { importVideo, validateImport, type ImportStage } from '../../src/lesson/importVideo';
+import { importSegments, importVideo, validateImport, type ImportStage } from '../../src/lesson/importVideo';
 import { closeAppDb, getLesson, listLessons, listSentences, listVideoIds, saveVideo } from '../../src/db/db';
 import { createMockSpeech } from '../../src/azure/mockSpeech';
 import type { RawPhrase } from '../../src/azure/speechService';
@@ -104,5 +104,44 @@ describe('importVideo', () => {
     await expect(importVideo(file(), 0, 10, () => {}, new AbortController().signal, { decode: broken, captureCover: noCover }))
       .rejects.toThrow('Không đọc được tiếng trong video');
     await dbIsEmpty();
+  });
+});
+
+describe('importSegments: nhiều bài từ một video', () => {
+  const deps = { decode: fakeDecode, captureCover: noCover };
+  const jobs = [
+    { start: 0, end: 10, title: 'Pets' },
+    { start: 10, end: 20, title: 'School' },
+    { start: 20, end: 30, title: 'Food' },
+  ];
+
+  it('mỗi đoạn một bài nháp đúng tên và khoảng, video lưu một lần', async () => {
+    window.__speechServiceOverride = createMockSpeech({ phrases });
+    const seen: [number, ImportStage][] = [];
+    const r = await importSegments(file(), jobs.slice(0, 2), (i, st) => seen.push([i, st]), new AbortController().signal, deps);
+    expect(r.map((x) => [x.title, !!x.lessonId, x.error])).toEqual([['Pets', true, null], ['School', true, null]]);
+    const lessons = (await listLessons()).sort((a, b) => a.rangeStartSec - b.rangeStartSec);
+    expect(lessons.map((l) => [l.title, l.rangeStartSec, l.rangeEndSec, l.status])).toEqual([['Pets', 0, 10, 'draft'], ['School', 10, 20, 'draft']]);
+    expect(await listVideoIds()).toHaveLength(1);
+    expect(seen).toContainEqual([1, 'transcribing']);
+  });
+
+  it('một đoạn không có lời → báo lỗi đoạn đó, các đoạn khác vẫn tạo', async () => {
+    const base = createMockSpeech({ phrases });
+    let n = 0;
+    window.__speechServiceOverride = { ...base, transcribe: async (w, l) => (++n === 2 ? [] : base.transcribe(w, l)) };
+    const r = await importSegments(file(), jobs, () => {}, new AbortController().signal, deps);
+    expect(r.map((x) => !!x.lessonId)).toEqual([true, false, true]);
+    expect(r[1].error).toMatch(/Không nghe ra lời/);
+    expect((await listLessons()).map((l) => l.title).sort()).toEqual(['Food', 'Pets']);
+  });
+
+  it('huỷ sau bài đầu → báo đã huỷ, giữ bài đã xong và video', async () => {
+    window.__speechServiceOverride = createMockSpeech({ phrases });
+    const ctrl = new AbortController();
+    await expect(importSegments(file(), jobs, (i, st) => { if (i === 0 && st === 'done') ctrl.abort(); }, ctrl.signal, deps))
+      .rejects.toThrow('Đã huỷ.');
+    expect((await listLessons()).map((l) => l.title)).toEqual(['Pets']);
+    expect(await listVideoIds()).toHaveLength(1);
   });
 });

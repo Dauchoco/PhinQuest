@@ -41,6 +41,8 @@ export interface ImportDeps {
   decode?: typeof decodeSegment;
   saveVideo?: (v: StoredVideo) => Promise<void>;
   captureCover?: (file: Blob, atSec: number) => Promise<Blob | null>;
+  /** Tên bài; mặc định là tên file bỏ đuôi. */
+  title?: string;
 }
 
 const QUOTA_MSG = 'Trình duyệt hết chỗ lưu. Hãy xoá bớt bài cũ hoặc bản ghi cũ (ở trang Thống kê) rồi thử lại.';
@@ -95,7 +97,7 @@ export async function importVideo(
     const speakers = [...new Set(sentences.map((s) => s.speaker))].sort();
     const now = Date.now();
     const lesson: Lesson = {
-      id: lessonId, title: file.name.replace(/\.[^.]+$/, ''), status: 'draft', createdAt: now, updatedAt: now,
+      id: lessonId, title: deps.title ?? file.name.replace(/\.[^.]+$/, ''), status: 'draft', createdAt: now, updatedAt: now,
       videoId, videoFileName: file.name, rangeStartSec: startSec, rangeEndSec: endSec,
       coverImage: await capture(file, startSec + 1).catch(() => null),
       speakerNames: Object.fromEntries(speakers.map((s) => [s, s])), locale: 'en-US', subtitleCover: DEFAULT_COVER,
@@ -113,6 +115,33 @@ export async function importVideo(
     signal.removeEventListener('abort', stop);
     unmarkImporting(videoId);
   }
+}
+
+export interface SegmentJob { start: number; end: number; title: string }
+export interface SegmentResult { title: string; lessonId: string | null; error: string | null }
+
+/**
+ * Tạo lần lượt mỗi đoạn một bài nháp từ cùng một file (video chỉ lưu một lần).
+ * Một đoạn lỗi thì ghi lại rồi làm tiếp. Huỷ thì ném ImportError('Đã huỷ.'): bài đã xong được giữ, bài đang làm bị dọn.
+ * Mỗi đoạn đọc tiếng riêng, để không giữ cả file đã giải mã trong bộ nhớ suốt lúc máy nghe.
+ */
+export async function importSegments(
+  file: File, jobs: SegmentJob[], onProgress: (i: number, stage: ImportStage) => void,
+  signal: AbortSignal, deps: ImportDeps = {},
+): Promise<SegmentResult[]> {
+  const out: SegmentResult[] = [];
+  for (let i = 0; i < jobs.length; i++) {
+    if (signal.aborted) throw new ImportError('Đã huỷ.');
+    const j = jobs[i];
+    try {
+      const id = await importVideo(file, j.start, j.end, (st) => onProgress(i, st), signal, { ...deps, title: j.title });
+      out.push({ title: j.title, lessonId: id, error: null });
+    } catch (e) {
+      if (signal.aborted) throw new ImportError('Đã huỷ.');
+      out.push({ title: j.title, lessonId: null, error: (e as Error).message });
+    }
+  }
+  return out;
 }
 
 function videoRecord(id: string, file: File): StoredVideo {
