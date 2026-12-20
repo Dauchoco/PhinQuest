@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { completeSetup, mockSpeech, readDb } from './helpers';
+import { completeSetup, cutAt, cutRange, mockSpeech, readDb } from './helpers';
 
 const phrases = [
   { speaker: 1, startMs: 0, endMs: 2000, text: 'Do you have a pet?', words: [
@@ -18,10 +18,8 @@ test('thêm video, chọn đoạn, tách lời rồi mở trang cài đặt bài
   await completeSetup(page);
   await page.goto('/#/me/them-bai');
   await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
-  await expect(page.getByLabel('Đến (phút:giây)')).not.toHaveValue('0:00');
-  await page.getByLabel('Từ (phút:giây)').fill('0:02');
-  await page.getByLabel('Đến (phút:giây)').fill('0:12');
-  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await cutRange(page, '0:02', '0:12');
+  await page.getByRole('button', { name: 'Tạo bài', exact: true }).click();
   await expect(page.getByText(/Chuẩn bị bộ nghe giọng nói/)).toBeVisible();
   await expect(page.getByRole('progressbar', { name: /Tiến độ tải bộ nghe giọng nói/ })).toBeVisible();
   await expect(page.getByText('Máy đang nghe video…')).toBeVisible();
@@ -36,15 +34,61 @@ test('thêm video, chọn đoạn, tách lời rồi mở trang cài đặt bài
   expect(lesson.rangeStartSec).toBe(2);
 });
 
-test('đoạn chọn sai thì báo và không cho bắt đầu', async ({ page }) => {
+test('đoạn quá ngắn thì báo và không cho tạo bài', async ({ page }) => {
   await mockSpeech(page, { phrases });
   await completeSetup(page);
   await page.goto('/#/me/them-bai');
   await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
-  await expect(page.getByLabel('Đến (phút:giây)')).not.toHaveValue('0:00');
-  await page.getByLabel('Đến (phút:giây)').fill('0:50');
-  await expect(page.getByText('vượt quá độ dài video')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Bắt đầu tách lời' })).toBeDisabled();
+  await page.getByTestId('cut-timeline').waitFor();
+  await cutAt(page, 1);
+  await expect(page.getByText(/ngắn quá/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Tạo 2 bài/ })).toBeDisabled();
+  await page.getByLabel('Bỏ đoạn 1').check();
+  await expect(page.getByRole('button', { name: 'Tạo bài', exact: true })).toBeEnabled();
+});
+
+test('cắt bằng chuột + phím S, kéo/xoá vạch, đặt tên, bỏ đoạn, tạo nhiều bài', async ({ page }) => {
+  await mockSpeech(page, { phrases });
+  await completeSetup(page);
+  await page.goto('/#/me/them-bai');
+  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  const bar = page.getByTestId('cut-timeline');
+  await bar.waitFor();
+  await bar.scrollIntoViewIfNeeded();
+  const box = (await bar.boundingBox())!;
+  // Chuột trên thanh ở 52% (10,4 giây) rồi nhấn S → cắt đúng chỗ chuột.
+  await page.mouse.move(box.x + box.width * 0.52, box.y + box.height / 2);
+  await expect(page.getByTestId('cut-hover')).toContainText('0:10');
+  await page.keyboard.press('s');
+  await expect(page.getByTestId('cut-0')).toBeVisible();
+  // Chuột ngoài thanh → cắt ở chỗ video đang phát.
+  await cutAt(page, 2);
+  await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(3);
+  // Gõ chữ s trong ô tên không cắt thêm.
+  await page.getByLabel('Tên đoạn 2').fill('Pets');
+  await page.getByLabel('Tên đoạn 3').fill('School');
+  await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(3);
+  // Thêm một vạch rồi xoá bằng Delete.
+  await cutAt(page, 15);
+  await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(4);
+  await page.getByTestId('cut-2').click();
+  await page.keyboard.press('Delete');
+  await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(3);
+  await expect(page.getByLabel('Tên đoạn 3')).toHaveValue('School');
+  // Kéo vạch 10,4 giây sang 12 giây.
+  const mark = (await page.getByTestId('cut-1').boundingBox())!;
+  await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.6, mark.y + mark.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.getByLabel('Bỏ đoạn 1').check();
+  await page.getByRole('button', { name: 'Tạo 2 bài' }).click();
+  await expect(page.getByText('Đã tạo 2 bài')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('link', { name: /Mở để kiểm tra/ })).toHaveCount(2);
+  const lessons = (await readDb<any[]>(page, 'lessons')).sort((a, b) => a.rangeStartSec - b.rangeStartSec);
+  expect(lessons.map((l) => [l.title, Math.round(l.rangeStartSec * 10) / 10, l.status])).toEqual([['Pets', 2, 'draft'], ['School', 12, 'draft']]);
+  expect(lessons[0].rangeEndSec).toBeCloseTo(12, 0);
+  expect(await readDb<any[]>(page, 'videos')).toHaveLength(1);
 });
 
 test('rời trang khi đang tách lời → huỷ, không tự nhảy sang trang sửa bài, không để lại video', async ({ page }) => {
@@ -52,8 +96,7 @@ test('rời trang khi đang tách lời → huỷ, không tự nhảy sang trang
   await completeSetup(page);
   await page.goto('/#/me/them-bai');
   await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
-  await expect(page.getByLabel('Đến (phút:giây)')).not.toHaveValue('0:00');
-  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await page.getByRole('button', { name: 'Tạo bài', exact: true }).click();
   await expect(page.getByText(/Chuẩn bị bộ nghe giọng nói/)).toBeVisible();
   await page.getByRole('link', { name: 'Thống kê' }).click();
   await expect(page).toHaveURL(/#\/me$/);

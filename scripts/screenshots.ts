@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { completeSetup, importLesson, micFrom, mockSpeech, samplePhrases, seedAttempts } from '../tests/e2e/helpers';
+import { completeSetup, cutRange, importLesson, micFrom, mockSpeech, samplePhrases, seedAttempts } from '../tests/e2e/helpers';
 
 const OUT = 'public/huong-dan/img/';
 /** Video minh hoạ (tests/fixtures/make-guide-video.sh): hai nhân vật, có phụ đề in sẵn. */
@@ -22,9 +22,8 @@ test('chụp ảnh cho hướng dẫn', async ({ page }) => {
   await completeSetup(page);
   await page.goto('/#/me/them-bai');
   await page.getByTestId('video-file').setInputFiles(GUIDE_VIDEO);
-  await page.waitForFunction(() => (document.querySelector('#range-to') as HTMLInputElement)?.value !== '0:00');
-  await page.getByLabel('Từ (phút:giây)').fill('0:02');
-  await page.getByLabel('Đến (phút:giây)').fill('0:12');
+  await cutRange(page, '0:02', '0:12');
+  await page.getByLabel('Tên đoạn 2').fill('Tom và Lily nói về thú cưng');
   await shot(page, 'them-bai.png');
 
   const id = await importLesson(page, '0:02', '0:12', false, GUIDE_VIDEO);

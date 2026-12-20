@@ -25,14 +25,21 @@ function validateFile(file: { size: number; type: string }): string | null {
   return null;
 }
 
+/** Kiểm tra cả file trước khi cắt: đúng là video, không quá 1 GB, không dài quá 60 phút. */
+export function validateSource(file: { size: number; type: string }, durationSec: number): string | null {
+  const bad = validateFile(file);
+  if (bad) return bad;
+  if (durationSec > MAX_SOURCE_SEC) return 'Video dài hơn 60 phút, máy có thể không đủ bộ nhớ để đọc. Hãy cắt video ngắn lại (chỉ giữ phần cần học) rồi chọn lại.';
+  return null;
+}
+
 export function validateImport(
   file: { size: number; type: string }, startSec: number, endSec: number, durationSec: number,
 ): string | null {
-  const bad = validateFile(file);
+  const bad = validateSource(file, durationSec);
   if (bad) return bad;
   if (endSec <= startSec) return 'Điểm "Đến" phải sau điểm "Từ".';
   if (endSec > durationSec + 0.5) return 'Điểm "Đến" vượt quá độ dài video.';
-  if (durationSec > MAX_SOURCE_SEC) return 'Video dài hơn 60 phút, máy có thể không đủ bộ nhớ để đọc. Hãy cắt video ngắn lại (chỉ giữ phần cần học) rồi chọn lại.';
   if (endSec - startSec > MAX_RANGE_SEC) return 'Mỗi bài chỉ lấy tối đa 15 phút. Hãy chọn đoạn ngắn hơn (có thể tạo nhiều bài từ một video).';
   return null;
 }

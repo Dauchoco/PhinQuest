@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { importSegments, importVideo, validateImport, type ImportStage } from '../../src/lesson/importVideo';
+import { importSegments, importVideo, validateImport, validateSource, type ImportStage } from '../../src/lesson/importVideo';
 import { closeAppDb, getLesson, listLessons, listSentences, listVideoIds, saveVideo } from '../../src/db/db';
 import { createMockSpeech } from '../../src/azure/mockSpeech';
 import type { RawPhrase } from '../../src/azure/speechService';
@@ -34,6 +34,15 @@ describe('validateImport', () => {
   it('đoạn dài quá 15 phút', () => expect(validateImport(ok, 0, 901, 2000)).toMatch(/15 phút/));
   it('điểm cuối không sau điểm đầu', () => expect(validateImport(ok, 10, 10, 20)).toMatch(/sau/));
   it('điểm cuối vượt độ dài video', () => expect(validateImport(ok, 0, 25, 20)).toMatch(/dài/));
+});
+
+describe('validateSource (cả file, trước khi cắt)', () => {
+  it('hợp lệ → null; quá 60 phút, quá 1 GB, không phải video → báo', () => {
+    expect(validateSource({ size: 1000, type: 'video/mp4' }, 3000)).toBeNull();
+    expect(validateSource({ size: 1000, type: 'video/mp4' }, 61 * 60)).toMatch(/60 phút/);
+    expect(validateSource({ size: 1_000_000_001, type: 'video/mp4' }, 10)).toMatch(/1 GB/);
+    expect(validateSource({ size: 10, type: 'image/png' }, 10)).toMatch(/không phải video/);
+  });
 });
 
 describe('importVideo', () => {

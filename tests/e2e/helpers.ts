@@ -58,10 +58,8 @@ export const samplePhrases = [
 export async function importLesson(page: Page, from = '0:02', to = '0:12', save = true, video = 'tests/fixtures/dialog.mp4'): Promise<string> {
   await page.goto('/#/me/them-bai');
   await page.getByTestId('video-file').setInputFiles(video);
-  await page.waitForFunction(() => (document.querySelector('#range-to') as HTMLInputElement)?.value !== '0:00');
-  await page.getByLabel('Từ (phút:giây)').fill(from);
-  await page.getByLabel('Đến (phút:giây)').fill(to);
-  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await cutRange(page, from, to);
+  await page.getByRole('button', { name: 'Tạo bài', exact: true }).click();
   await page.waitForURL(/#\/me\/bai\//);
   const id = page.url().split('/bai/')[1];
   if (save) {
@@ -69,6 +67,31 @@ export async function importLesson(page: Page, from = '0:02', to = '0:12', save 
     await page.waitForURL(/#\/me$/);
   }
   return id;
+}
+
+const secOf = (t: string) => { const [m, s] = t.split(':'); return Number(m) * 60 + Number(s); };
+
+/** Tua video tới giây t (chuột ở ngoài thanh thời gian) rồi nhấn S để cắt. */
+export async function cutAt(page: Page, t: number) {
+  await page.mouse.move(2, 2);
+  await page.evaluate(async (t) => {
+    (document.activeElement as HTMLElement | null)?.blur(); // rời ô chữ (đang gõ thì phím S không cắt)
+    const v = document.querySelector('video.preview-video') as HTMLVideoElement;
+    await new Promise<void>((r) => { v.addEventListener('seeked', () => r(), { once: true }); v.currentTime = t; });
+  }, t);
+  await page.keyboard.press('s');
+}
+
+/** Trên thanh cắt: chỉ giữ đoạn [from, to] (phút:giây), bỏ phần trước và sau. */
+export async function cutRange(page: Page, from: string, to: string) {
+  await page.getByTestId('cut-timeline').waitFor();
+  const duration = await page.evaluate(() => (document.querySelector('video.preview-video') as HTMLVideoElement).duration);
+  const a = secOf(from);
+  const b = secOf(to);
+  if (a > 0) await cutAt(page, a);
+  if (b < duration - 0.5) await cutAt(page, b);
+  if (b < duration - 0.5) await page.getByLabel(`Bỏ đoạn ${a > 0 ? 3 : 2}`).check();
+  if (a > 0) await page.getByLabel('Bỏ đoạn 1').check();
 }
 
 /** Đọc một bản ghi trong IndexedDB. */

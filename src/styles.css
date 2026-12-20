@@ -68,8 +68,9 @@ input, select, textarea { font: inherit; }
 .kid-corner { position: fixed; top: 12px; right: 12px; font-size: 0.85rem; opacity: 0.7; }
 
 .dropzone { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 32px; border: 3px dashed var(--line); border-radius: var(--radius); cursor: pointer; background: #fffdf9; text-align: center; }
+.dropzone.compact { flex-direction: row; justify-content: center; gap: 12px; padding: 10px 16px; border-width: 2px; }
 .dropzone.over { border-color: var(--blue); background: #eef5ff; }
-.preview-video { width: 100%; max-height: 420px; background: black; border-radius: 12px; }
+.preview-video { width: 100%; max-height: min(420px, 42vh); background: black; border-radius: 12px; }
 .stage-list { list-style: none; padding: 0; margin: 0; }
 .stage-list li { padding: 4px 0; color: var(--muted); }
 .stage-list li.current { color: var(--ink); font-weight: 700; }
@@ -211,3 +212,25 @@ input, select, textarea { font: inherit; }
 /* Ô tích nằm cùng dòng với chữ dài (chữ tự xuống dòng bên cạnh ô tích). */
 label.row { flex-wrap: nowrap; }
 label.row > input[type='checkbox'] { flex: none; }
+
+/* Thanh cắt video (trang Thêm bài) */
+.cut-timeline-wrap { display: flex; flex-direction: column; gap: 4px; user-select: none; }
+.cut-timeline { position: relative; height: 56px; border-radius: 10px; background: #efe7dc; cursor: pointer; touch-action: none; overflow: visible; }
+.cut-seg { position: absolute; top: 0; bottom: 0; background: #ffe2cc; border-right: 1px solid #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.cut-seg:first-child { border-radius: 10px 0 0 10px; }
+.cut-seg:last-of-type { border-radius: 0 10px 10px 0; }
+.cut-seg.skipped { background: repeating-linear-gradient(45deg, #e9e3da, #e9e3da 6px, #f5f1ea 6px, #f5f1ea 12px); color: #a59b8c; }
+.cut-seg-num { font-weight: 700; font-size: 0.95rem; }
+.cut-playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #e5484d; transform: translateX(-1px); pointer-events: none; }
+.cut-hover { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(0, 0, 0, 0.35); pointer-events: none; }
+.cut-hover span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; padding: 1px 6px; border-radius: 6px; background: #2b2623; color: #fff; font-size: 0.8rem; white-space: nowrap; }
+.cut-mark { position: absolute; top: -6px; bottom: -6px; width: 14px; transform: translateX(-7px); cursor: ew-resize; display: flex; justify-content: center; }
+.cut-mark::before { content: ''; width: 4px; height: 100%; border-radius: 2px; background: #2b2623; }
+.cut-mark.selected::before { background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.25); }
+.cut-remove { position: absolute; top: -20px; width: 18px; height: 18px; padding: 0; border: none; border-radius: 50%; background: #2b2623; color: #fff; font-size: 13px; line-height: 18px; cursor: pointer; }
+.segment-list { gap: 8px; }
+.segment-row { padding: 8px 10px; border: 1px solid #eee3d6; border-radius: 10px; }
+.segment-row.skipped { opacity: 0.55; }
+.segment-row input:not([type]) { min-width: 220px; flex: 1; }
+.seg-badge { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #ffe2cc; font-weight: 700; }
+.result-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }

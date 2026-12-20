@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { micFrom, mockSpeech, readDb, samplePhrases } from './helpers';
+import { cutRange, micFrom, mockSpeech, readDb, samplePhrases } from './helpers';
 
 test.use(micFrom('tests/fixtures/tone.wav'));
 
@@ -17,10 +17,8 @@ test('một vòng đầy đủ: thiết lập → thêm bài → sửa → bé l
   await page.getByRole('button', { name: /Xong! Thêm bài đầu tiên/ }).click();
 
   await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
-  await page.waitForFunction(() => (document.querySelector('#range-to') as HTMLInputElement)?.value !== '0:00');
-  await page.getByLabel('Từ (phút:giây)').fill('0:02');
-  await page.getByLabel('Đến (phút:giây)').fill('0:12');
-  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await cutRange(page, '0:02', '0:12');
+  await page.getByRole('button', { name: 'Tạo bài', exact: true }).click();
   await page.waitForURL(/#\/me\/bai\//);
   await page.getByLabel('Lời thoại câu 1').fill('Do you have a cat?');
   await page.getByRole('button', { name: 'Lưu bài' }).first().click();
