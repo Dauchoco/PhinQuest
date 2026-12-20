@@ -6,13 +6,15 @@ import { formatTime } from '../../lesson/time';
  * Thanh thời gian để cắt video thành nhiều đoạn (giống CapCut/Premiere).
  * Bấm lên thanh để tua; vạch cắt kéo được, bấm để chọn, nút × để xoá.
  */
-export function CutTimeline({ duration, current, state, selected, onSeek, onHover, onMoveCut, onSelectCut, onRemoveCut }: {
+export function CutTimeline({ duration, current, state, selected, onSeek, onHover, onDragStart, onMoveCut, onSelectCut, onRemoveCut }: {
   duration: number;
   current: number;
   state: CutState;
   selected: number | null;
   onSeek: (t: number) => void;
   onHover: (t: number | null) => void;
+  /** Bắt đầu kéo một vạch: cả lần kéo là một bước hoàn tác. */
+  onDragStart?: () => void;
   onMoveCut: (i: number, t: number) => void;
   onSelectCut: (i: number | null) => void;
   onRemoveCut: (i: number) => void;
@@ -63,6 +65,7 @@ export function CutTimeline({ duration, current, state, selected, onSeek, onHove
               e.stopPropagation();
               if (e.button !== 0) return;
               onSelectCut(i);
+              onDragStart?.();
               dragging.current = i;
               bar.current?.setPointerCapture(e.pointerId);
             }}>

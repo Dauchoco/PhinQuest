@@ -6,9 +6,14 @@ import { formatTime } from '../../lesson/time';
 import { Banner } from '../common/Banner';
 import { ModelProgress } from '../setup/ModelDownload';
 import { CutTimeline } from './CutTimeline';
+import { isTyping } from '../common/isTyping';
+import { useHistory, useUndoKeys } from '../common/useHistory';
+import { UndoButtons } from '../common/UndoButtons';
 import { getSpeechService, SpeechError, speechErrorMessage, type LoadProgress } from '../../azure/speechService';
 
 type Stage = 'model' | ImportStage;
+
+const sameCuts = (a: CutState, b: CutState) => JSON.stringify(a) === JSON.stringify(b);
 
 const STAGES: { id: Stage; label: string }[] = [
   { id: 'model', label: 'Chuẩn bị bộ nghe giọng nói (lần đầu phải tải về, khoảng 80 MB)' },
@@ -17,20 +22,14 @@ const STAGES: { id: Stage; label: string }[] = [
   { id: 'transcribing', label: 'Máy đang nghe video…' },
 ];
 
-/** Đang gõ chữ thì phím tắt không chạy. */
-function isTyping(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false;
-  if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
-  if (el.tagName !== 'INPUT') return false;
-  return !['checkbox', 'radio', 'range', 'button', 'file'].includes((el as HTMLInputElement).type);
-}
-
 export function AddVideoPage() {
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const [current, setCurrent] = useState(0);
-  const [cuts, setCuts] = useState<CutState>(initialCuts());
+  const cutsH = useHistory<CutState>(initialCuts(), sameCuts);
+  const cuts = cutsH.value;
+  const setCuts = cutsH.set;
   const [selected, setSelected] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [stage, setStage] = useState<Stage | null>(null);
@@ -74,6 +73,11 @@ export function AddVideoPage() {
     setSelected(null); // số thứ tự vạch đổi khi thêm vạch, bỏ chọn để Delete không xoá nhầm
   };
 
+  // Hoàn tác / làm lại: bỏ chọn vạch vì số thứ tự vạch có thể đổi (tránh Delete xoá nhầm).
+  const undoCut = () => { cutsH.undo(); setSelected(null); };
+  const redoCut = () => { cutsH.redo(); setSelected(null); };
+  useUndoKeys(undoCut, redoCut, !!url && duration > 0 && !running);
+
   // Phím tắt: S cắt (ở chỗ chuột nếu chuột trên thanh, không thì ở chỗ đang phát), ←/→ 1 giây, Space phát/dừng, Delete xoá vạch.
   useEffect(() => {
     if (!url || running || duration === 0) return;
@@ -108,7 +112,7 @@ export function AddVideoPage() {
     setUrl(URL.createObjectURL(f));
     setDuration(0);
     setCurrent(0);
-    setCuts(initialCuts());
+    cutsH.reset(initialCuts());
     setSelected(null);
   }
 
@@ -231,15 +235,17 @@ export function AddVideoPage() {
             <>
               <div className="row gap">
                 <button className="btn btn-primary" onClick={cutHere}>✂ Cắt tại đây (S)</button>
+                <UndoButtons canUndo={cutsH.canUndo} canRedo={cutsH.canRedo} onUndo={undoCut} onRedo={redoCut} />
                 <span className="muted small">
                   Muốn tách thành nhiều bài: đưa chuột lên thanh dưới đến chỗ chuyển chủ đề rồi nhấn phím <b>S</b>{' '}
                   (hoặc phát video đến đó rồi bấm nút). Kéo vạch để chỉnh, bấm vạch rồi nhấn <b>Delete</b> để xoá.{' '}
-                  Phím ← → lùi/tiến 1 giây, phím cách để phát/dừng.
+                  Phím ← → lùi/tiến 1 giây, phím cách để phát/dừng, <b>Ctrl+Z</b> hoàn tác, <b>Ctrl+Y</b> làm lại.
                 </span>
               </div>
               <CutTimeline duration={duration} current={current} state={cuts} selected={selected}
                 onSeek={seek} onHover={(t) => { hoverRef.current = t; }}
-                onMoveCut={(i, t) => setCuts((c) => moveCut(c, i, t, duration))}
+                onDragStart={cutsH.breakGroup}
+                onMoveCut={(i, t) => setCuts((c) => moveCut(c, i, t, duration), 'drag')}
                 onSelectCut={setSelected}
                 onRemoveCut={(i) => { setCuts((c) => removeCut(c, i)); setSelected(null); }} />
 
@@ -249,7 +255,8 @@ export function AddVideoPage() {
                     <div className="row gap">
                       <span className="seg-badge">{s.index + 1}</span>
                       <input aria-label={`Tên đoạn ${s.index + 1}`} value={cuts.segs[s.index].name ?? ''} placeholder={s.name}
-                        disabled={s.skipped} onChange={(e) => setCuts((c) => setSegMeta(c, s.index, { name: e.target.value }))} />
+                        disabled={s.skipped} onFocus={cutsH.breakGroup}
+                        onChange={(e) => setCuts((c) => setSegMeta(c, s.index, { name: e.target.value }), `name-${s.index}`)} />
                       <span className="small muted">{formatTime(s.start)} – {formatTime(s.end)} ({formatTime(s.end - s.start)})</span>
                       <button className="btn btn-small" onClick={() => playSegment(s.start, s.end)}>▶ Nghe thử</button>
                       <label className="row gap small">
