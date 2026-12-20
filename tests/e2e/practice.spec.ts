@@ -39,6 +39,13 @@ test('chấm, tô màu tiến độ, đi hết bài rồi ôn câu chưa đạt'
   await page.getByRole('button', { name: 'Ôn lại câu chưa đạt' }).click();
   await expect(page.getByText('Yes, I have a dog.')).toBeVisible({ timeout: 15_000 });
   expect(await countAttempts(page)).toBe(4);
+
+  // Đang ôn (chỉ 1 câu) mà bấm chấm câu 4 → phát đúng câu 4, không nhảy sang màn "học hết bài".
+  await expect(page.getByText('Đến lượt con nói!')).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId('dot-3').click();
+  await expect(page.getByText('Its name is Max.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/học hết bài/)).toHaveCount(0);
+  await expect(page.getByText('Câu 4/4')).toBeVisible();
 });
 
 test('Azure hết hạn mức → chờ chấm, vẫn đi tiếp được, mẹ thấy thông báo', async ({ page }) => {

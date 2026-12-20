@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Attempt, Lesson, Mode, Sentence } from '../../db/schema';
 import { recordUtterance } from '../../audio/recorder';
 import { scoreAndSave } from '../../lesson/practiceSession';
@@ -34,10 +34,11 @@ export function useSpeak(onSaved: (a: Attempt) => void) {
     setPhase({ kind: 'scoring' });
     try {
       const attempt = await scoreAndSave({ lesson, sentence, mode, rec });
+      onSaved(attempt); // đã lưu thì luôn tính vào tiến độ, kể cả khi bé đã sang câu khác
       if (abortRef.current !== ctrl) return;
-      onSaved(attempt);
       setPhase({ kind: 'result', attempt });
     } catch (e) {
+      if (abortRef.current !== ctrl) return;
       if (e instanceof SpeechError && e.kind === 'no-speech') setPhase({ kind: 'no-speech' });
       else if ((e as { name?: string })?.name === 'QuotaExceededError') setPhase({ kind: 'save-error', message: QUOTA_MSG });
       else setPhase({ kind: 'save-error', message: 'Có lỗi khi lưu lượt nói. Tải lại trang rồi thử lại.' });
@@ -53,6 +54,13 @@ export function useSpeak(onSaved: (a: Attempt) => void) {
     abortRef.current = null;
     c?.abort();
     setPhase({ kind: 'idle' });
+  }, []);
+
+  // Rời trang khi đang ghi: tắt micro ngay và bỏ lượt đó.
+  useEffect(() => () => {
+    const c = abortRef.current;
+    abortRef.current = null;
+    c?.abort();
   }, []);
 
   return { phase, level, start, finish, cancel, setPhase };

@@ -82,7 +82,7 @@ export function PracticePage() {
           {data.sentences.map((s, i) => (
             <button key={s.id} data-testid={`dot-${i}`} data-status={statusOf(s.id)} aria-label={`Câu ${i + 1}`}
               className={`dot dot-${statusOf(s.id)}${current?.id === s.id && stage !== 'done' ? ' current' : ''}`}
-              onClick={() => { setQueue(null); if (stage === 'start') setStage('listening'); goTo(i); }} />
+              onClick={() => { setQueue(null); setIndex(i); void playThenSpeak(s); }} />
           ))}
         </div>
       </div>

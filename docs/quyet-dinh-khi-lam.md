@@ -99,3 +99,10 @@ Mười lỗi nhỏ còn để lại sau lần rà soát cuối đã được s�
 ## Lỗi nhỏ còn để lại
 
 Không còn.
+
+## Lỗi tìm thấy khi rà lại lần nữa (đã sửa)
+
+- Đang "Ôn lại câu chưa đạt" mà bấm chấm tròn của một câu → phát nhầm câu hoặc nhảy thẳng sang màn "học hết bài". Nay bấm chấm tròn luôn phát đúng câu đó.
+- Bé bấm "← Thư viện" khi micro đang ghi → micro vẫn bật thêm tới 30 giây và lưu một lượt nói bé không định nói. Nay rời trang là tắt micro ngay, bỏ lượt đó.
+- Bé bấm sang câu khác khi đang chấm → lượt đã lưu nhưng chấm tròn tiến độ không đổi màu cho tới khi tải lại trang. Nay tính ngay.
+- Rời bài khi video còn đang nạp → video bị giữ trong bộ nhớ. Nay được trả lại.

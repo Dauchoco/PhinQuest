@@ -14,10 +14,12 @@ export function useLessonData(lessonId: string) {
     void (async () => {
       const lesson = await getLesson(lessonId);
       const video = lesson?.videoId ? await getVideo(lesson.videoId) : undefined;
-      if (!lesson || !video || lesson.status !== 'ready') { if (!cancelled) setData('missing'); return; }
+      if (cancelled) return;
+      if (!lesson || !video || lesson.status !== 'ready') { setData('missing'); return; }
       url = URL.createObjectURL(video.blob);
       const [sentences, attempts] = await Promise.all([listSentences(lessonId), listAttempts({ lessonId })]);
-      if (!cancelled) setData({ lesson, sentences, videoUrl: url, attempts });
+      if (cancelled) { URL.revokeObjectURL(url); return; }
+      setData({ lesson, sentences, videoUrl: url, attempts });
     })();
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
   }, [lessonId]);
