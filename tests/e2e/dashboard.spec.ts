@@ -9,13 +9,20 @@ test('thống kê: thẻ số, biểu đồ, từ hay sai, từng bài; đổi c
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/#/me');
   await page.reload();
+  const sum = page.getByTestId('quick-summary');
+  await expect(sum).toContainText('Tuần này con luyện');
   await page.getByRole('button', { name: 'Tất cả' }).click();
+  await expect(sum).toContainText('Từ trước đến nay con luyện');
+  await expect(sum).toContainText('Câu khó nhất');
+  await expect(sum).toContainText('Lượt gần nhất');
+  await expect(sum.getByRole('button', { name: /Giọng mẫu/ })).toBeVisible();
+  await expect(sum.getByRole('button', { name: /Giọng con/ })).toBeVisible();
   await expect(page.getByText('Độ chính xác theo ngày')).toBeVisible();
   await expect(page.locator('.recharts-line').first()).toBeVisible();
   await expect(page.getByRole('cell', { name: 'you', exact: true })).toBeVisible();
   const avgBefore = await page.locator('.tile-value').first().innerText();
   await page.getByRole('button', { name: /Bài|dialog/ }).first().click();
-  await expect(page.getByText('Do you have a pet?')).toBeVisible();
+  await expect(page.locator('.lesson-detail').getByText('Do you have a pet?')).toBeVisible();
   await page.screenshot({ path: 'test-results/dashboard.png', fullPage: true });
 
   await page.goto('/#/me/cach-tinh-diem');

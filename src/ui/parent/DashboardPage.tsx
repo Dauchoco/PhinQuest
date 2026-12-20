@@ -6,7 +6,7 @@ import {
 } from '../../db/db';
 import { bestScore, computeScore, PRESETS, wordColor } from '../../scoring/formula';
 import {
-  componentSeries, dailySeries, lessonTable, normalizeWord, summarize, troubleWords, type RangeKey,
+  componentSeries, dailySeries, lessonTable, normalizeWord, quickSummary, summarize, troubleWords, type RangeKey,
 } from '../../scoring/stats';
 import { playClip } from '../../audio/playClip';
 import { useSettings } from '../settingsContext';
@@ -62,6 +62,7 @@ export function DashboardPage() {
   const table = lessonTable(data.lessons, data.sentences, data.attempts, f);
   const delta = summary.avg !== null && summary.prevAvg !== null ? summary.avg - summary.prevAvg : null;
   const hasAny = data.attempts.length > 0;
+  const quick = quickSummary(data.attempts, [...data.sentences.values()].flat(), f, range, now);
 
   const playNativeWord = async (word: string) => {
     for (const l of data.lessons) {
@@ -78,6 +79,13 @@ export function DashboardPage() {
   const playRecording = async (a: Attempt) => {
     const blob = a.recordingId ? await getRecording(a.recordingId) : undefined;
     if (blob) await playClip(blob);
+    else setNotice('Bản ghi giọng của lượt này đã bị xoá.');
+  };
+  const playNativeSentence = async (s: Sentence) => {
+    const videoId = data.lessons.find((l) => l.id === s.lessonId)?.videoId;
+    const v = videoId ? await getVideo(videoId) : undefined;
+    if (v) await playClip(v.blob, s.startSec, s.endSec);
+    else setNotice('Bài này đang thiếu video nên chưa phát được giọng mẫu.');
   };
 
   return (
@@ -92,6 +100,8 @@ export function DashboardPage() {
         </div>
       </div>
       {notice && <div className="banner banner-info" onClick={() => setNotice('')}>{notice}</div>}
+
+      <QuickSummaryCard q={quick} range={range} formula={f} onPlayNative={playNativeSentence} onPlayKid={playRecording} />
 
       {!hasAny && (
         <div className="card">
@@ -252,6 +262,40 @@ function LessonDetail({ sentences, attempts, formula, onPlay, onDelete }: {
     <div className="lesson-detail">
       {sentences.map((s) => row(s.id, s.text, attempts.filter((a) => a.sentenceId === s.id)))}
       {orphan.length > 0 && row('orphan', 'Câu đã xoá (kết quả cũ vẫn được giữ)', orphan)}
+    </div>
+  );
+}
+
+const RANGE_LEAD: Record<RangeKey, string> = { week: 'Tuần này', month: 'Tháng này', all: 'Từ trước đến nay' };
+const RANGE_EMPTY: Record<RangeKey, string> = { week: 'Tuần này con chưa luyện.', month: 'Tháng này con chưa luyện.', all: 'Con chưa luyện bài nào.' };
+
+function QuickSummaryCard({ q, range, formula, onPlayNative, onPlayKid }: {
+  q: ReturnType<typeof quickSummary>; range: RangeKey; formula: typeof PRESETS.beginner;
+  onPlayNative: (s: Sentence) => void; onPlayKid: (a: Attempt) => void;
+}) {
+  return (
+    <div className="card stack quick-summary" data-testid="quick-summary">
+      <h2 style={{ margin: 0 }}>Tóm tắt</h2>
+      {q.tries === 0 ? <p className="muted">{RANGE_EMPTY[range]}</p> : (
+        <>
+          <p>{RANGE_LEAD[range]} con luyện <b>{q.sessions} buổi</b>, nói <b>{q.tries} lượt</b>, đạt <b>{q.passedSentences} câu</b>.</p>
+          {q.hardest && (
+            <div className="row gap">
+              <span>Câu khó nhất: “{q.hardest.sentence.text}” <span className="muted">(tốt nhất {q.hardest.best}%, {q.hardest.tries} lượt)</span></span>
+              <button className="btn btn-small" onClick={() => onPlayNative(q.hardest!.sentence)}>🔈 Giọng mẫu</button>
+              {q.hardest.kid && <button className="btn btn-small" onClick={() => onPlayKid(q.hardest!.kid!)}>🎤 Giọng con</button>}
+            </div>
+          )}
+          {q.words.length > 0 && <p>Từ hay sai: <b>{q.words.join(', ')}</b></p>}
+          {q.latest && (
+            <div className="row gap">
+              <span>Lượt gần nhất: “{q.latest.sentenceText}” — {q.latest.status === 'pending' || !q.latest.components
+                ? 'chờ chấm' : `${computeScore(q.latest.components, formula)}%`}</span>
+              {q.latest.recordingId && <button className="btn btn-small" onClick={() => onPlayKid(q.latest!)}>▶ Nghe</button>}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }
