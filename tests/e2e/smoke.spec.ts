@@ -64,4 +64,7 @@ test('một vòng đầy đủ: thiết lập → thêm bài → sửa → bé l
   // Hướng dẫn
   await page.goto('/#/huong-dan');
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(8);
+  await expect(page.getByRole('heading', { name: '3. Thiết lập lần đầu: tải bộ nghe giọng nói' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /8\. Phụ lục: chấm bằng Azure \(không bắt buộc\)/ })).toBeVisible();
+  await expect(page.locator('img[src$="thiet-lap-tai.png"]')).toHaveCount(1);
 });

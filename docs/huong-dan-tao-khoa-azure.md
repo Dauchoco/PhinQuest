@@ -1,6 +1,9 @@
 # Hướng dẫn tạo khoá Azure Speech (từ đầu)
 
-Khoá này dùng để trang web tách lời từ video và chấm phát âm cho bé. Làm một lần, mất khoảng 15–20 phút.
+**Không bắt buộc.** Trang web đã tự nghe và chấm ngay trên máy, miễn phí, không cần khoá. Khoá Azure chỉ dùng
+khi muốn chấm bằng dịch vụ Microsoft (kỹ hơn, có thêm điểm ngữ điệu). Có khoá rồi thì vào
+"Chỗ của mẹ → Azure (tuỳ chọn)", dán khoá, bấm "Kiểm tra khoá" rồi tích "Chấm bằng Azure".
+Làm một lần, mất khoảng 15–20 phút.
 
 > Giao diện của Microsoft đôi khi đổi chữ hoặc vị trí nút. Nếu không thấy đúng chữ như dưới đây,
 > tìm nút có ý nghĩa tương tự. Hướng dẫn ghi tên tiếng Anh vì trang Azure thường hiện tiếng Anh.

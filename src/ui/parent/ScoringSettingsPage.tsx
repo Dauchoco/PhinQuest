@@ -71,11 +71,11 @@ export function ScoringSettingsPage() {
 
         {ORDER.map((c) => (
           <div key={c} className="formula-row">
-            <label className="row gap">
+            <label className="row gap" style={{ flexWrap: 'nowrap' }}>
               <input type="checkbox" checked={draft.enabled[c] && !(local && c === 'prosody')}
                 disabled={local && c === 'prosody'} onChange={() => toggle(c)} />
               <span><b>{COMPONENT_LABELS[c].name}</b> <span className="muted small">— {COMPONENT_LABELS[c].hint}
-                {local && c === 'fluency' && ' (chấm trên máy: ước tính theo chỗ ngừng lâu)'}</span></span>
+                {local && c === 'fluency' && ' (ước tính)'}</span></span>
             </label>
             <div className="row gap">
               <input type="range" min={0} max={100} step={5} value={draft.weights[c]} disabled={!draft.enabled[c] || (local && c === 'prosody')}
@@ -85,7 +85,7 @@ export function ScoringSettingsPage() {
           </div>
         ))}
         {local
-          ? <p className="small muted">Chấm trên máy chưa đo được ngữ điệu, nên ngữ điệu không được tính. Muốn có ngữ điệu thì cần khoá Azure (mục "Azure (tuỳ chọn)").</p>
+          ? <p className="small muted">Chấm trên máy chưa đo được ngữ điệu, nên ngữ điệu không được tính; trôi chảy chỉ dựa vào chỗ bé ngừng lâu giữa các từ. Muốn chấm đủ cả hai thì cần khoá Azure (mục "Azure (tuỳ chọn)").</p>
           : <p className="small muted">Ngữ điệu chỉ có khi bài chấm theo giọng Mỹ (en-US). Bài chấm giọng Anh tự bỏ ngữ điệu ra khỏi công thức.</p>}
         {noneOn && <p className="warn">Chưa bật mặt nào có mức quan trọng lớn hơn 0, nên tạm tính theo "Phát âm đúng".</p>}
 
