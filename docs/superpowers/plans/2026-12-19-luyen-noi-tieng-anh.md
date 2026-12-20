@@ -515,3 +515,47 @@ backupDue(s: AppSettings, now: number): boolean   // lastDataChangeAt > (lastBac
 
 - Mọi mục của spec đã có task: thiết lập (7), hướng dẫn (14), thêm video và đoạn X–Y (8), trang cài đặt bài + che phụ đề + giọng chấm (9), thư viện (11), Phần 1 (10), Phần 2 (11), thống kê (12), chấm điểm + cách tính điểm (5, 12), dung lượng hiển thị (12), sao lưu/khôi phục/nhắc (13), cập nhật dữ liệu theo phiên bản (2), chỉ Chrome/Edge (7), đóng tab khi đang tách (8), lưu lượt thử ngay (10), chấm lại khi có mạng (10).
 - Quyết định của người làm (ghi lại để người dùng biết): lưu nguyên file video và phát theo đoạn (không cắt video trong trình duyệt); giới hạn file 1 GB và đoạn 15 phút; ghi âm tối đa 30 giây (an toàn), bé tự bấm "Xong"; ranh giới sao và màu từ như Task 5; xoá bài là xoá cả kết quả của bài (có hỏi xác nhận).
+
+---
+
+## Phần bổ sung (20/12/2026): nghe và chấm trên máy — Task 15–18
+
+Theo spec mục 10. Task 1 (thử Azure thật) bị huỷ: người dùng không tạo được tài khoản.
+Kết quả thử nhanh (spike, 20/12): `whisper-base.en_timestamped` q8 trong Chromium/WASM chép đúng hội thoại espeak 14 s
+trong 5 s, có thời gian từng từ; chấm ép theo câu mẫu cho "dog" đúng 0,84, nói thành "duck" 0,007, bỏ "I have" 0,02/0,001.
+
+### Task 15: Lõi tính toán (hàm thuần)
+**Files:** `src/local/wordProbScore.ts`, `src/local/diarize.ts`, `src/local/wav.ts` (đọc WAV PCM16 → Float32Array);
+test `tests/unit/wordProbScore.test.ts`, `tests/unit/diarize.test.ts`, `tests/unit/localWav.test.ts`.
+- `scoreFromTokenProbs(reference: string, tokens: {text: string; prob: number}[], pauses: number): AssessmentResult`
+  — gom token thành từ (token bắt đầu bằng dấu cách mở từ mới), bỏ token chỉ có dấu câu; điểm từ = trung bình log xác suất
+  các token của từ, đổi ra `round(100·clamp(1 + log10(p)/2.5, 0, 1))`; `errorType` = 'Omission' nếu điểm < 25,
+  'Mispronunciation' nếu < 60, còn lại 'None'; thành phần như spec 10; `prosody: null`; không có từ nào → SpeechError('no-speech').
+- `countLongPauses(pcm: Float32Array, sampleRate: number): number` — khung 20 ms, ngưỡng `VOICE_THRESHOLD`, đếm khoảng lặng ≥ 0,6 s
+  nằm giữa hai đoạn có tiếng.
+- `assignSpeakers(segments: {startSec, endSec}[], pcm, sampleRate): number[]` — mỗi đoạn: cao độ trung vị (tự tương quan, 70–400 Hz)
+  và độ sáng âm (zero-crossing rate); chuẩn hoá; 2-means; nhóm thấy trước là 1. Nếu khoảng cách giữa hai tâm < ngưỡng → xen kẽ 1,2,1,2.
+- Test: giọng giả (sóng có hài 110 Hz vs 220 Hz) → hai nhóm đúng; cùng cao độ → xen kẽ; từ xác suất thấp → đỏ và giảm "Nói đủ từ".
+
+### Task 16: Bộ nghe chạy trong Worker + SpeechService "trên máy"
+**Files:** `src/local/whisperWorker.ts`, `src/local/localSpeech.ts`, `src/local/model.ts` (hằng số mô hình, đường dẫn WASM);
+sửa `src/azure/speechService.ts` (thêm `prepare?(onProgress)`, kiểu lỗi 'model'), `src/main.tsx`, `src/db/schema.ts`
+(`AppSettings.engine: 'local' | 'azure'`, mặc định 'local'), `vite.config.ts` nếu cần.
+- Worker: nạp processor + model một lần (báo tiến độ tải); `transcribe(pcm)` = pipeline ASR `return_timestamps: 'word'`,
+  `chunk_length_s: 30`; `score(pcm, text)` = một lượt ép theo câu mẫu (`<|startoftranscript|><|notimestamps|>` + token câu mẫu), trả xác suất từng token.
+- `localSpeech.transcribe` → chia câu theo dấu câu, gán người nói bằng `assignSpeakers`, trả `RawPhrase[]` (mỗi câu một phrase).
+- `localSpeech.assess` → `scoreFromTokenProbs` + `countLongPauses`.
+- `getSpeechService()` chọn theo `settings.engine` (mock vẫn ưu tiên).
+- Test e2e thật (chỉ chạy khi `E2E_REAL=1`, cần mạng tới huggingface.co): `tests/e2e/real-local.spec.ts` — thêm bài từ
+  `tests/fixtures/speech/dialog-speech.mp4` → ra 5 câu đúng chữ, người nói A/B/A/B; chấm `kid-correct.wav` cao hơn `kid-wrong.wav` ở từ "dog".
+
+### Task 17: Giao diện
+- Thiết lập: bước "Tải bộ nghe giọng nói" thay bước khoá (tiến độ %, lỗi mạng tiếng Việt, nút thử lại).
+- `KeySettingsPage` → "Azure (không bắt buộc)": công tắc chấm bằng Azure, form khoá như cũ.
+- Cách tính điểm: khi chấm trên máy, "Ngữ điệu" bị khoá và ghi chú; "Trôi chảy" ghi "ước tính".
+- Thêm bài: chữ chờ "Máy đang nghe video…", tiến độ tải mô hình nếu chưa có.
+- Cập nhật mọi test có chữ cũ.
+
+### Task 18: Hướng dẫn và kiểm tra cuối
+- Hướng dẫn: mục 3 "Tải bộ nghe giọng nói"; Azure thành phụ lục; sự cố mới (tải mô hình lỗi, máy chậm). Chụp lại ảnh, xuất PDF.
+- Toàn bộ test xanh, smoke trên bản build. Sau đó Task 14 Step 3 (kho GitHub, Pages) và rà soát độc lập.

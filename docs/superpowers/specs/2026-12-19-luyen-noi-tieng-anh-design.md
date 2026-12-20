@@ -262,3 +262,33 @@ Vào bằng một nút riêng ở góc (ví dụ "Dành cho mẹ"), không cần
 - Khoá Azure không nằm trong file sao lưu.
 - Sao lưu có hai loại "Đầy đủ" và "Gọn"; nhắc sao lưu sau 7 ngày.
 - Hướng dẫn thiết lập có phần tạo tài khoản Azure và đặt cảnh báo/giới hạn chi tiêu.
+
+## 10. Thay đổi ngày 20/12/2026: nghe và chấm ngay trên máy (thay Azure)
+
+**Lý do:** người dùng không tạo được tài khoản Azure (cả gói dùng thử lẫn Pay-as-you-go đều bị từ chối).
+Người dùng chọn "Miễn phí trên máy". Phần này **thay thế** mọi chỗ ở trên nói Azure là bắt buộc.
+
+- **Bộ nghe giọng nói** là mô hình Whisper `onnx-community/whisper-base.en_timestamped` (bản lượng tử hoá q8,
+  khoảng 80 MB), chạy trong trình duyệt bằng `@huggingface/transformers` (WASM), trong một Web Worker để giao diện
+  không bị đơ. Tải một lần từ Hugging Face rồi trình duyệt giữ lại; sau đó chạy được khi mất mạng. Các file
+  chạy mô hình (onnxruntime WASM) đi kèm trang, không tải từ CDN ngoài. Âm thanh không rời khỏi máy.
+- **Tách lời video:** Whisper chép lời kèm thời gian từng từ; chia câu theo dấu câu như cũ.
+  **Phân biệt người nói:** Whisper không làm việc này. Máy tự đoán bằng cách đo cao độ và âm sắc của từng câu
+  rồi chia làm hai nhóm; nếu hai nhóm quá giống nhau thì xếp xen kẽ A, B, A, B. Phụ huynh sửa ở màn hình cài đặt bài
+  (đã có nút đổi người nói).
+- **Chấm bé nói:** máy đưa câu mẫu vào Whisper cùng tiếng bé và đo mức "khớp" của từng từ trong câu mẫu với tiếng bé
+  (xác suất mô hình gán cho đúng từ đó). Từ nói đúng có xác suất cao; nói sai hoặc bỏ sót thì thấp.
+  - Điểm từng từ = đổi xác suất ra thang 0–100 (xác suất 1 → 100, 0,1 → 60, 0,01 → 20).
+  - **Phát âm đúng** = trung bình điểm các từ. **Nói đủ từ** = tỷ lệ từ có điểm từ 25 trở lên.
+  - **Trôi chảy** (ước tính) = trừ điểm cho mỗi chỗ ngập ngừng dài hơn 0,6 giây giữa lúc bé đang nói (đo bằng độ to).
+  - **Ngữ điệu**: không đo được khi chấm trên máy (để trống; công thức tự bỏ qua; màn hình cách tính điểm ghi chú).
+  - Màu từ và sao giữ như cũ.
+- **Giọng chấm** en-US/en-GB: mô hình chỉ có một loại tiếng Anh; lựa chọn chỉ còn tác dụng khi dùng Azure.
+- **Azure trở thành tuỳ chọn** ("Chấm bằng Azure, không bắt buộc"): ai có khoá thì bật lên để chấm kỹ hơn và có ngữ điệu.
+  Mặc định: chấm trên máy.
+- **Thiết lập lần đầu:** bước "Khoá Azure" đổi thành "Tải bộ nghe giọng nói" (có thanh tiến độ, nói rõ khoảng 80 MB,
+  chỉ tải một lần). Sau đó vẫn thử micro và xin giữ dữ liệu.
+- **Thời gian:** tách 10 phút video mất vài phút tuỳ máy; chấm một câu khoảng 2–4 giây.
+- **Hướng dẫn:** mục 3 đổi thành tải bộ nghe giọng nói; cách tạo khoá Azure chuyển thành phụ lục "không bắt buộc".
+- **Kỳ vọng độ chính xác:** tách lời video giọng rõ rất tốt (đã thử). Chấm giọng trẻ em kém chắc chắn hơn Azure,
+  nhất là phát âm gần đúng; điểm dùng để theo dõi tiến bộ. Phụ huynh chỉnh mốc đạt như cũ.
