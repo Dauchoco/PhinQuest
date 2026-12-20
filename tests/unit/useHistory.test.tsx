@@ -13,6 +13,7 @@ function Demo() {
       <output>{h.value}</output>
       <button onClick={() => h.set((v) => v + 1)}>Cộng</button>
       <input aria-label="ô chữ" />
+      <select aria-label="chọn"><option>a</option><option>b</option></select>
     </div>
   );
 }
@@ -49,5 +50,14 @@ describe('useHistory + phím + nút', () => {
     await u.click(screen.getByLabelText('ô chữ'));
     await u.keyboard('{Control>}z{/Control}');
     expect(value()).toBe('1');
+  });
+
+  it('ô chọn (select) đang giữ focus thì Ctrl+Z vẫn hoàn tác', async () => {
+    const u = userEvent.setup();
+    render(<Demo />);
+    await u.click(screen.getByText('Cộng'));
+    await u.selectOptions(screen.getByLabelText('chọn'), 'b');
+    await u.keyboard('{Control>}z{/Control}');
+    expect(value()).toBe('0');
   });
 });

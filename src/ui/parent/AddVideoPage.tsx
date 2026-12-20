@@ -76,7 +76,7 @@ export function AddVideoPage() {
   // Hoàn tác / làm lại: bỏ chọn vạch vì số thứ tự vạch có thể đổi (tránh Delete xoá nhầm).
   const undoCut = () => { cutsH.undo(); setSelected(null); };
   const redoCut = () => { cutsH.redo(); setSelected(null); };
-  useUndoKeys(undoCut, redoCut, !!url && duration > 0 && !running);
+  useUndoKeys(undoCut, redoCut, !!url && duration > 0 && !running && !results);
 
   // Phím tắt: S cắt (ở chỗ chuột nếu chuột trên thanh, không thì ở chỗ đang phát), ←/→ 1 giây, Space phát/dừng, Delete xoá vạch.
   useEffect(() => {
@@ -256,7 +256,7 @@ export function AddVideoPage() {
                       <span className="seg-badge">{s.index + 1}</span>
                       <input aria-label={`Tên đoạn ${s.index + 1}`} value={cuts.segs[s.index].name ?? ''} placeholder={s.name}
                         disabled={s.skipped} onFocus={cutsH.breakGroup}
-                        onChange={(e) => setCuts((c) => setSegMeta(c, s.index, { name: e.target.value }), `name-${s.index}`)} />
+                        onChange={(e) => setCuts((c) => setSegMeta(c, s.index, { name: e.target.value || null }), `name-${s.index}`)} />
                       <span className="small muted">{formatTime(s.start)} – {formatTime(s.end)} ({formatTime(s.end - s.start)})</span>
                       <button className="btn btn-small" onClick={() => playSegment(s.start, s.end)}>▶ Nghe thử</button>
                       <label className="row gap small">

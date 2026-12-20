@@ -78,3 +78,24 @@ test('kéo ô che hai lần: mỗi lần kéo là một bước Ctrl+Z', async (
   await page.keyboard.press('Control+y');
   await expect(box).toBeVisible();
 });
+
+test('vừa gõ tên bài rồi kéo ô che: Ctrl+Z hoàn tác ô che, không phải chữ trong ô', async ({ page }) => {
+  await mockSpeech(page, { phrases: samplePhrases });
+  await completeSetup(page);
+  await importLesson(page, '0:02', '0:12', false);
+  await page.getByLabel(/Che phụ đề/).check();
+  const title = page.getByLabel('Tên bài');
+  await title.pressSequentially('!!');
+  const box = page.getByTestId('subtitle-cover');
+  const w = (await page.locator('.player-wrap').boundingBox())!;
+  const b = (await box.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - w.height * 0.2, { steps: 5 });
+  await page.mouse.up();
+  const before = await title.inputValue();
+  await page.keyboard.press('Control+z');
+  await expect(title).toHaveValue(before); // chữ trong ô giữ nguyên
+  const b2 = (await box.boundingBox())!;
+  expect(Math.round(((b2.y - w.y) / w.height) * 100)).toBe(80); // ô che về chỗ cũ
+});

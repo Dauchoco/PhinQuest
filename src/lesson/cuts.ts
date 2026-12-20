@@ -25,6 +25,7 @@ export function addCut(s: CutState, t: number, duration: number): CutState {
 }
 
 export function moveCut(s: CutState, i: number, t: number, duration: number): CutState {
+  if (i < 0 || i >= s.cuts.length) return s; // vạch đã biến mất (vd. vừa hoàn tác giữa lúc kéo)
   const lo = (i > 0 ? s.cuts[i - 1] : 0) + CUT_GAP_SEC;
   const hi = (i < s.cuts.length - 1 ? s.cuts[i + 1] : duration) - CUT_GAP_SEC;
   const cuts = [...s.cuts];

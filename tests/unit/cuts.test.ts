@@ -36,6 +36,9 @@ describe('vạch cắt', () => {
     const s = addCut(addCut(initialCuts(), 20, D), 60, D);
     expect(moveCut(s, 0, 70, D).cuts).toEqual([59.5, 60]);
     expect(moveCut(s, 0, -5, D).cuts).toEqual([0.5, 60]);
+    // vạch không còn tồn tại (vừa bị hoàn tác giữa lúc kéo) thì không làm hỏng trạng thái
+    expect(moveCut(initialCuts(), 0, 30, D)).toEqual(initialCuts());
+    expect(moveCut(s, 5, 30, D)).toBe(s);
     expect(moveCut(s, 1, 500, D).cuts).toEqual([20, D - 0.5]);
     expect(moveCut(s, 1, 40, D).cuts).toEqual([20, 40]);
   });

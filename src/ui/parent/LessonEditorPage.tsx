@@ -43,7 +43,9 @@ export function LessonEditorPage() {
   const { settings } = useSettings();
   const azure = !!settings && settings.engine === 'azure' && !!settings.azureKey;
   const [saving, setSaving] = useState(false);
-  useUndoKeys(hist.undo, hist.redo, !!lesson && !saving);
+  const undo = () => { hist.undo(); setSplitting(null); };
+  const redo = () => { hist.redo(); setSplitting(null); };
+  useUndoKeys(undo, redo, !!lesson && !saving);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const player = useRef<SegmentPlayerHandle>(null);
 
@@ -111,7 +113,7 @@ export function LessonEditorPage() {
           <h1 style={{ margin: 0 }}>Cài đặt bài</h1>
           {lesson.status === 'draft' && <span className="badge">Chưa lưu — bé chưa thấy bài này</span>}
           <span className="spacer" />
-          <UndoButtons canUndo={hist.canUndo} canRedo={hist.canRedo} onUndo={hist.undo} onRedo={hist.redo} />
+          <UndoButtons canUndo={hist.canUndo && !saving} canRedo={hist.canRedo && !saving} onUndo={undo} onRedo={redo} />
           <button className="btn btn-primary btn-big" onClick={save} disabled={saving || sentences.length === 0}>Lưu bài</button>
         </div>
         <div className="editor-top">

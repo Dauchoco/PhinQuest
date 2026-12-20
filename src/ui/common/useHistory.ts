@@ -30,7 +30,8 @@ export function useUndoKeys(onUndo: () => void, onRedo: () => void, enabled: boo
   useEffect(() => {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || isTyping(e.target)) return;
+      // Ô chọn (select) không có hoàn tác riêng của trình duyệt nên vẫn dùng hoàn tác của app.
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (isTyping(e.target) && !(e.target instanceof HTMLSelectElement))) return;
       const k = e.code === 'KeyZ' ? 'z' : e.code === 'KeyY' ? 'y' : e.key.toLowerCase();
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); cb.current.onUndo(); }
       else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); cb.current.onRedo(); }

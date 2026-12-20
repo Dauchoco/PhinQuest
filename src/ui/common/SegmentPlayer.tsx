@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { isTyping } from './isTyping';
 import type { SubtitleCover } from '../../db/schema';
 import { moveCover, resizeCover } from '../../lesson/cover';
 import { formatTime } from '../../lesson/time';
@@ -91,6 +92,9 @@ export const SegmentPlayer = forwardRef<SegmentPlayerHandle, Props>(function Seg
     const rect = wrapRef.current.getBoundingClientRect();
     const start = { x: e.clientX, y: e.clientY, c: cover };
     onCoverDragStart?.();
+    // preventDefault giữ nguyên focus ở ô chữ vừa gõ; rời ô để Ctrl+Z sau đó hoàn tác việc kéo chứ không sửa chữ trong ô.
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && isTyping(active)) active.blur();
     const onMove = (ev: PointerEvent) => {
       const dx = (ev.clientX - start.x) / rect.width;
       const dy = (ev.clientY - start.y) / rect.height;
