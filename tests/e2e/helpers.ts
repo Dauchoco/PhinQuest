@@ -6,6 +6,27 @@ export async function mockSpeech(page: Page, config: MockSpeechOptions = {}) {
   await page.addInitScript((c) => { (window as any).__mockSpeechConfig = c; }, config);
 }
 
+/** Ghi lại các tiếng phát bằng thẻ <audio> (để kiểm tra nút "Nghe con nói"). */
+export async function trackAudio(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as any;
+    w.__audios = [];
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (this instanceof HTMLAudioElement) w.__audios.push(this);
+      return play.call(this);
+    };
+  });
+}
+
+/** Số tiếng <audio> đã phát và số tiếng đang phát. */
+export async function audioState(page: Page): Promise<{ played: number; playing: number }> {
+  return page.evaluate(() => {
+    const list = ((window as any).__audios ?? []) as HTMLAudioElement[];
+    return { played: list.length, playing: list.filter((a) => !a.paused).length };
+  });
+}
+
 /** Bỏ qua thiết lập lần đầu: ghi thẳng cài đặt vào IndexedDB rồi tải lại. */
 export async function completeSetup(page: Page) {
   await page.goto('/#/huong-dan');

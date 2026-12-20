@@ -85,7 +85,7 @@ export function GuidePage() {
           <p>Lần đầu mở trang, máy dẫn mẹ qua ba bước:</p>
           <ol>
             <li><b>Tải bộ nghe giọng nói</b>: bấm nút <b>Tải bộ nghe giọng nói</b> và chờ thanh tiến độ chạy đến 100% (khoảng 80 MB, mạng nhanh mất 1–2 phút).
-              Đây là bộ phận giúp máy tách lời từ video và chấm phát âm của bé. Tải một lần, trình duyệt giữ lại; các lần sau không cần tải nữa.</li>
+              Đây là bộ phận giúp máy tách lời từ video và chấm phát âm của bé. Tải một lần, trình duyệt giữ lại; các lần sau (kể cả tắt máy rồi mở lại) không cần tải nữa. Chỉ phải tải lại nếu xoá dữ liệu duyệt web, dùng tab ẩn danh, hoặc mở bằng trình duyệt/máy khác.</li>
             <li><b>Micro</b>: bấm <b>Nói thử</b>. Trình duyệt hỏi quyền dùng micro thì bấm <b>Allow</b> (Cho phép). Nói một câu trong 3 giây, nghe lại; nghe rõ thì bấm tiếp.</li>
             <li><b>Giữ dữ liệu</b>: bấm <b>Cho phép giữ dữ liệu</b> để trình duyệt không tự xoá bài (và bộ nghe giọng nói) khi máy đầy ổ.</li>
           </ol>
@@ -126,7 +126,8 @@ export function GuidePage() {
           <h3>Phần 1: Luyện từng câu</h3>
           <p>Video phát một câu rồi dừng, micro tự bật, bé nói lại rồi bấm <b>Xong ✓</b>. Máy cho sao (1–5) và tô màu từng từ:
             xanh là tốt, cam là gần đúng, đỏ là cần luyện thêm. Bé bấm vào từ để nghe người bản xứ nói từ đó.
-            Có nút <b>Nghe lại</b>, <b>Nghe chậm</b> (0,75×), <b>Nói lại</b>, <b>Tiếp</b>. Bé được đi tiếp dù chưa đạt;
+            Có nút <b>Nghe lại</b>, <b>Nghe chậm</b> (0,75×), <b>👂 Nghe con nói</b> (nghe lại giọng bé vừa đọc để so với giọng mẫu; có cả ở Phần 2),
+            <b>Nói lại</b>, <b>Tiếp</b>. Bé được đi tiếp dù chưa đạt;
             hết bài có nút <b>Ôn lại câu chưa đạt</b>.</p>
           <Shot name="luyen-cau.png" alt="Phần 1: bé nói xong, có sao và từ được tô màu" />
           <h3>Phần 2: Nhập vai</h3>

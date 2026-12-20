@@ -3,6 +3,7 @@ import type { Attempt, Lesson, Mode, Sentence } from '../../db/schema';
 import { recordUtterance } from '../../audio/recorder';
 import { scoreAndSave } from '../../lesson/practiceSession';
 import { SpeechError } from '../../azure/speechService';
+import { stopClip } from '../../audio/playClip';
 
 export type SpeakPhase =
   | { kind: 'idle' }
@@ -23,6 +24,7 @@ export function useSpeak(onSaved: (a: Attempt) => void) {
 
   const start = useCallback(async (lesson: Lesson, sentence: Sentence, mode: Mode) => {
     abortRef.current?.abort();
+    stopClip(); // đang phát lại giọng bé thì tắt, kẻo micro thu lại tiếng loa
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setPhase({ kind: 'speaking' });
@@ -53,6 +55,7 @@ export function useSpeak(onSaved: (a: Attempt) => void) {
     const c = abortRef.current;
     abortRef.current = null;
     c?.abort();
+    stopClip();
     setPhase({ kind: 'idle' });
   }, []);
 
@@ -61,6 +64,7 @@ export function useSpeak(onSaved: (a: Attempt) => void) {
     const c = abortRef.current;
     abortRef.current = null;
     c?.abort();
+    stopClip();
   }, []);
 
   return { phase, level, start, finish, cancel, setPhase };

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { completeSetup, countAttempts, importLesson, micFrom, mockSpeech, samplePhrases } from './helpers';
+import { audioState, completeSetup, countAttempts, importLesson, micFrom, mockSpeech, samplePhrases, trackAudio } from './helpers';
 
 test.use(micFrom('tests/fixtures/tone.wav'));
 
@@ -61,4 +61,23 @@ test('Azure hết hạn mức → chờ chấm, vẫn đi tiếp được, mẹ 
   await expect(page.getByRole('button', { name: /Tiếp/ })).toBeEnabled();
   await page.goto('/#/me');
   await expect(page.getByText(/chưa chấm được/)).toBeVisible();
+});
+
+test('nói xong nghe lại giọng con; bấm Nói lại thì giọng con tắt ngay', async ({ page }) => {
+  await trackAudio(page);
+  await mockSpeech(page, { phrases: samplePhrases, assessScores: [90, 90] });
+  await completeSetup(page);
+  const id = await importLesson(page);
+  await page.goto(`/#/hoc/${id}/tung-cau`);
+  await page.getByRole('button', { name: /Bắt đầu/ }).click();
+  await expect(page.getByText('Đến lượt con nói!')).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /Xong/ }).click();
+  await expect(page.getByLabel('5 sao')).toBeVisible();
+  await page.getByRole('button', { name: /Nghe con nói/ }).click();
+  await expect.poll(async () => (await audioState(page)).playing).toBe(1);
+  expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  await page.getByRole('button', { name: /Nói lại/ }).click();
+  await expect(page.getByText('Đến lượt con nói!')).toBeVisible();
+  expect((await audioState(page)).playing).toBe(0);
 });

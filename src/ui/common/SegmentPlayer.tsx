@@ -2,6 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import type { SubtitleCover } from '../../db/schema';
 import { moveCover, resizeCover } from '../../lesson/cover';
 import { formatTime } from '../../lesson/time';
+import { stopClip } from '../../audio/playClip';
 
 export interface SegmentPlayerHandle {
   /** Phát từ startSec đến endSec rồi dừng; resolve khi dừng (hết đoạn hoặc stop()). */
@@ -50,6 +51,7 @@ export const SegmentPlayer = forwardRef<SegmentPlayerHandle, Props>(function Seg
       const v = videoRef.current;
       if (!v) return Promise.resolve();
       stop();
+      stopClip(); // không phát chồng lên giọng bé đang nghe lại
       return new Promise<void>((resolve) => {
         finishRef.current = resolve;
         v.playbackRate = rate;

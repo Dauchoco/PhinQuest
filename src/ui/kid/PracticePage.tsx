@@ -8,6 +8,7 @@ import { useSpeak } from './useSpeak';
 import { SegmentPlayer, type SegmentPlayerHandle } from '../common/SegmentPlayer';
 import { MicIndicator } from '../common/MicIndicator';
 import { ResultPanel } from './ResultPanel';
+import { playKidVoice } from './kidVoice';
 import { reviewQueue, sentenceStatus } from '../../lesson/practiceSession';
 import { PRESETS } from '../../scoring/formula';
 
@@ -124,6 +125,9 @@ export function PracticePage() {
                 <div className="row center wrap-gap">
                   <button className="btn" onClick={() => void player.current?.playSegment(current.startSec, current.endSec)}>🔊 Nghe lại</button>
                   <button className="btn" onClick={() => void player.current?.playSegment(current.startSec, current.endSec, 0.75)}>🐢 Nghe chậm</button>
+                  {ph.kind === 'result' && ph.attempt.recordingId && (
+                    <button className="btn" onClick={() => { player.current?.stop(); void playKidVoice(ph.attempt.recordingId!); }}>👂 Nghe con nói</button>
+                  )}
                   <button className="btn" onClick={() => void speak.start(data.lesson, current, 'practice')}>🎤 Nói lại</button>
                   <button className="btn" disabled={index === 0} onClick={() => goTo(index - 1)}>← Câu trước</button>
                   <button className="btn btn-primary btn-big" onClick={() => goTo(index + 1)}>Tiếp →</button>

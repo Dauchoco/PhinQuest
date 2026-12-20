@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { completeSetup, importLesson, micFrom, mockSpeech, readDb, samplePhrases } from './helpers';
+import { audioState, completeSetup, importLesson, micFrom, mockSpeech, readDb, samplePhrases, trackAudio } from './helpers';
 
 test.use(micFrom('tests/fixtures/tone.wav'));
 
 test('thư viện ẩn bài nháp; nhập vai B: video nói câu A rồi dừng, bé nói, Tiếp tục thì A nói tiếp', async ({ page }) => {
+  await trackAudio(page);
   await mockSpeech(page, { phrases: samplePhrases, assessScores: [90] });
   await completeSetup(page);
   const id = await importLesson(page);
@@ -28,7 +29,10 @@ test('thư viện ẩn bài nháp; nhập vai B: video nói câu A rồi dừng,
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: /Xong/ }).click();
   await expect(page.getByLabel('5 sao')).toBeVisible();
+  await page.getByRole('button', { name: /Nghe con nói/ }).click();
+  await expect.poll(async () => (await audioState(page)).played).toBe(1);
   await page.getByRole('button', { name: 'Tiếp tục ▶' }).click();
+  expect((await audioState(page)).playing).toBe(0);
   await expect(page.getByText(/đang nói/)).toBeVisible();
   await expect(page.getByText('Đến lượt con nói!')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText('“What is its name?”')).toBeVisible();
