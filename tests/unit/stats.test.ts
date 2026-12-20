@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Attempt, Lesson, Sentence } from '../../src/db/schema';
 import { PRESETS, computeScore } from '../../src/scoring/formula';
-import { componentSeries, dailySeries, lessonTable, rangeBounds, summarize, troubleWords } from '../../src/scoring/stats';
+import { componentSeries, dailySeries, lessonTable, quickSummary, rangeBounds, summarize, troubleWords } from '../../src/scoring/stats';
 import { DEFAULT_COVER } from '../../src/lesson/cover';
 
 const WED = new Date(2026, 11, 16, 15, 0).getTime(); // thứ Tư 16/12/2026 15:00
@@ -108,5 +108,60 @@ describe('lessonTable', () => {
     const rows = lessonTable([lesson('L'), lesson('M')], new Map([['L', [sentence('s1'), sentence('s2')]], ['M', []]]), list, PRESETS.beginner);
     expect(rows[0]).toEqual({ lessonId: 'L', title: 'Bài L', passed: 1, total: 2, avg: 70, lastAt: WED - 5 * MIN });
     expect(rows[1]).toEqual({ lessonId: 'M', title: 'Bài M', passed: 0, total: 0, avg: null, lastAt: null });
+  });
+});
+
+describe('quickSummary', () => {
+  const s1 = sentence('s1'); const s2 = sentence('s2'); const s3 = sentence('s3');
+  const sc = (accuracy: number) => ({ accuracy, completeness: 100, fluency: 100, prosody: 100 });
+  const red = (word: string) => ({ word, errorType: 'Mispronunciation' as const, accuracy: 30 });
+
+  it('khoảng trống: chưa có gì', () => {
+    const q = quickSummary([att({ createdAt: WED - 20 * 86_400_000 })], [s1], PRESETS.beginner, 'week', WED);
+    expect(q).toEqual({ tries: 0, sessions: 0, passedSentences: 0, hardest: null, words: [], latest: null });
+  });
+
+  it('đếm lượt (cả chờ chấm), buổi, câu đạt; lượt gần nhất', () => {
+    const list = [
+      att({ sentenceId: 's1', components: sc(90), createdAt: WED - 50 * MIN }),
+      att({ sentenceId: 's2', status: 'pending', components: null, createdAt: WED - 10 * MIN }),
+    ];
+    const q = quickSummary(list, [s1, s2], PRESETS.beginner, 'week', WED);
+    const sum = summarize(list, PRESETS.beginner, 'week', WED);
+    expect(q.tries).toBe(2);
+    expect(q.sessions).toBe(sum.sessions);
+    expect(q.passedSentences).toBe(sum.passedSentences);
+    expect(q.latest?.id).toBe(list[1].id);
+  });
+
+  it('câu khó nhất: ≥ 2 lượt đã chấm, điểm tốt nhất thấp nhất; bỏ lượt chờ chấm và câu đã xoá', () => {
+    const kidRec = att({ sentenceId: 's2', components: sc(40), recordingId: 'r2', createdAt: WED - 40 * MIN });
+    const list = [
+      att({ sentenceId: 's1', components: sc(60) }), att({ sentenceId: 's1', components: sc(65) }),
+      att({ sentenceId: 's2', components: sc(50), recordingId: 'r1', createdAt: WED - 50 * MIN }), kidRec,
+      att({ sentenceId: 's2', components: sc(45), recordingId: null, createdAt: WED - 30 * MIN }),
+      att({ sentenceId: 's3', components: sc(10) }), // chỉ 1 lượt
+      att({ sentenceId: 's3', status: 'pending', components: null }),
+      att({ sentenceId: 'gone', components: sc(5) }), att({ sentenceId: 'gone', components: sc(5) }),
+    ];
+    const q = quickSummary(list, [s1, s2, s3], PRESETS.beginner, 'week', WED);
+    const best = computeScore(sc(50), PRESETS.beginner);
+    expect(q.hardest).toEqual({ sentence: s2, best, tries: 3, kid: kidRec });
+  });
+
+  it('hoà điểm thì câu nhiều lượt hơn khó hơn', () => {
+    const list = [
+      att({ sentenceId: 's1', components: sc(50) }), att({ sentenceId: 's1', components: sc(50) }),
+      att({ sentenceId: 's2', components: sc(50) }), att({ sentenceId: 's2', components: sc(50) }), att({ sentenceId: 's2', components: sc(50) }),
+    ];
+    expect(quickSummary(list, [s1, s2], PRESETS.beginner, 'week', WED).hardest?.sentence.id).toBe('s2');
+  });
+
+  it('từ hay sai: tối đa 3 từ, chỉ trong khoảng', () => {
+    const w = [red('dog'), red('cat'), red('pet'), red('max')];
+    const list = [att({ words: w }), att({ words: w }), att({ words: [red('old'), red('old')], createdAt: WED - 20 * 86_400_000 })];
+    const q = quickSummary(list, [s1], PRESETS.beginner, 'week', WED);
+    expect(q.words).toHaveLength(3);
+    expect(q.words).not.toContain('old');
   });
 });

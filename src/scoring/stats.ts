@@ -151,3 +151,41 @@ export function lessonTable(lessons: Lesson[], sentencesByLesson: Map<string, Se
   });
 }
 
+
+export interface QuickSummary {
+  tries: number;
+  sessions: number;
+  passedSentences: number;
+  hardest: { sentence: Sentence; best: number; tries: number; kid: Attempt | null } | null;
+  words: string[];
+  latest: Attempt | null;
+}
+
+/** Tóm tắt ngắn cho mẹ trong một khoảng thời gian. `sentences`: mọi câu còn trong các bài. */
+export function quickSummary(attempts: Attempt[], sentences: Sentence[], f: ScoreFormula, key: RangeKey, now: number): QuickSummary {
+  const { start } = rangeBounds(key, now);
+  const cur = attempts.filter((a) => inWindow(a, start, now)).sort((a, b) => a.createdAt - b.createdAt);
+  const sum = summarize(attempts, f, key, now);
+  const byId = new Map(sentences.map((s) => [s.id, s]));
+
+  let hardest: QuickSummary['hardest'] = null;
+  const groups = new Map<string, Attempt[]>();
+  for (const a of cur) if (byId.has(a.sentenceId)) groups.set(a.sentenceId, [...(groups.get(a.sentenceId) ?? []), a]);
+  for (const [id, list] of groups) {
+    const done = list.filter(scored);
+    if (done.length < 2) continue;
+    const best = Math.max(...done.map((a) => computeScore(a.components, f)));
+    if (hardest && (best > hardest.best || (best === hardest.best && done.length <= hardest.tries))) continue;
+    const kid = [...list].reverse().find((a) => a.recordingId) ?? null;
+    hardest = { sentence: byId.get(id)!, best, tries: done.length, kid };
+  }
+
+  return {
+    tries: cur.length,
+    sessions: sum.sessions,
+    passedSentences: sum.passedSentences,
+    hardest,
+    words: troubleWords(cur).slice(0, 3).map((w) => w.word),
+    latest: cur.length ? cur[cur.length - 1] : null,
+  };
+}
