@@ -30,7 +30,7 @@ describe('classifyHttpError', () => {
 
 describe('speechErrorMessage', () => {
   it('có câu tiếng Việt cho mọi loại lỗi', () => {
-    for (const k of ['bad-key', 'quota', 'network', 'no-speech', 'unknown'] as const) {
+    for (const k of ['bad-key', 'quota', 'network', 'no-speech', 'model', 'unknown'] as const) {
       expect(speechErrorMessage(new SpeechError(k)).length).toBeGreaterThan(10);
     }
     expect(speechErrorMessage(new SpeechError('bad-key'))).toContain('Khoá');

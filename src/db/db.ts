@@ -16,6 +16,7 @@ interface AppDB extends DBSchema {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  engine: 'local',
   azureKey: '', azureRegion: '', formula: PRESETS.beginner,
   lastBackupAt: null, lastDataChangeAt: null, setupDone: false,
 };

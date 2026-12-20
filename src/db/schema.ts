@@ -42,6 +42,8 @@ export interface ScoreFormula {
 }
 
 export interface AppSettings {
+  /** 'local': nghe và chấm trên máy (mặc định); 'azure': dùng Azure Speech nếu có khoá. */
+  engine: 'local' | 'azure';
   azureKey: string; azureRegion: string; formula: ScoreFormula;
   lastBackupAt: number | null; lastDataChangeAt: number | null; setupDone: boolean;
 }

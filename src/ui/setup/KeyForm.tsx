@@ -34,7 +34,7 @@ export function KeyForm({ onSaved }: { onSaved: () => void }) {
     setBusy(true);
     setMsg(null);
     try {
-      await getSpeechService().checkKey(key.trim(), region);
+      await getSpeechService('azure').checkKey(key.trim(), region);
       await saveSettings({ azureKey: key.trim(), azureRegion: region });
       setMsg({ kind: 'ok', text: 'Khoá dùng được. Đã lưu.' });
       onSaved();

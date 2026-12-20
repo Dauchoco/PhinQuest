@@ -9,6 +9,8 @@ export interface MockSpeechOptions {
   assessScores?: (number | SpeechErrorKind)[];
   /** Độ trễ giả lập (ms). */
   delayMs?: number;
+  /** Lỗi khi tải bộ nghe giọng nói (giả). */
+  prepareError?: SpeechErrorKind;
 }
 
 declare global {
@@ -30,6 +32,14 @@ export function createMockSpeech(opts: MockSpeechOptions = {}): SpeechService {
   return {
     async checkKey() {
       if (opts.checkKeyError) throw new SpeechError(opts.checkKeyError);
+    },
+    async prepare(onProgress) {
+      const total = 80_000_000;
+      for (const f of [0.25, 0.6, 1]) {
+        await new Promise((r) => setTimeout(r, opts.delayMs ?? 30));
+        if (opts.prepareError && f > 0.5) throw new SpeechError(opts.prepareError);
+        onProgress?.({ loadedBytes: total * f, totalBytes: total });
+      }
     },
     async transcribe() {
       await wait();
