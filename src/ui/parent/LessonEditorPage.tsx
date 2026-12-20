@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Lesson, Sentence } from '../../db/schema';
-import { getLesson, getVideo, listSentences, replaceSentences, saveLesson, saveVideo } from '../../db/db';
+import { getLesson, getVideo, listSentences, replaceSentences, saveLesson } from '../../db/db';
+import { replaceLessonVideo } from '../../lesson/importVideo';
+import { useSettings } from '../settingsContext';
 import { deleteSentence, mergeWithPrevious, setSpeaker, setText, setTimes, splitSentence } from '../../lesson/edit';
 import { formatTime } from '../../lesson/time';
 import { SegmentPlayer, type SegmentPlayerHandle } from '../common/SegmentPlayer';
@@ -18,6 +20,9 @@ export function LessonEditorPage() {
   const [missing, setMissing] = useState(false);
   const [splitting, setSplitting] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [videoError, setVideoError] = useState<string | null>(null);
+  const { settings } = useSettings();
+  const azure = !!settings && settings.engine === 'azure' && !!settings.azureKey;
   const [saving, setSaving] = useState(false);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const player = useRef<SegmentPlayerHandle>(null);
@@ -69,13 +74,15 @@ export function LessonEditorPage() {
 
   async function replaceVideo(f: File | undefined) {
     if (!f || !lesson) return;
-    const id = crypto.randomUUID();
-    await saveVideo({ id, blob: f, fileName: f.name, mimeType: f.type });
-    const next = { ...lesson, videoId: id, videoFileName: f.name };
-    await saveLesson(next);
-    setLesson(next);
-    setVideoUrl(URL.createObjectURL(f));
-    setMissing(false);
+    setVideoError(null);
+    try {
+      const next = await replaceLessonVideo(lesson, f);
+      setLesson(next);
+      setVideoUrl(URL.createObjectURL(f));
+      setMissing(false);
+    } catch (e) {
+      setVideoError((e as Error).message);
+    }
   }
 
   return (
@@ -105,9 +112,10 @@ export function LessonEditorPage() {
             <div className="field">
               <label htmlFor="lesson-locale">Giọng chấm điểm</label>
               <select id="lesson-locale" value={lesson.locale} onChange={(e) => patch({ locale: e.target.value as Lesson['locale'] })}>
-                <option value="en-US">Giọng Mỹ (en-US) — có chấm ngữ điệu</option>
-                <option value="en-GB">Giọng Anh (en-GB) — không chấm ngữ điệu</option>
+                <option value="en-US">{azure ? 'Giọng Mỹ (en-US) — có chấm ngữ điệu' : 'Giọng Mỹ (en-US)'}</option>
+                <option value="en-GB">{azure ? 'Giọng Anh (en-GB) — không chấm ngữ điệu' : 'Giọng Anh (en-GB)'}</option>
               </select>
+              {!azure && <span className="muted small">Đang chấm trên máy: ngữ điệu chỉ chấm khi dùng Azure.</span>}
             </div>
             <div className="row">
               {coverPreview ? <img src={coverPreview} alt="Ảnh bìa" className="cover-thumb" /> : <div className="cover-thumb empty">Chưa có ảnh bìa</div>}
@@ -126,6 +134,7 @@ export function LessonEditorPage() {
                 </div>
               </Banner>
             )}
+            {videoError && <Banner kind="error">{videoError}</Banner>}
             {videoUrl && (
               <SegmentPlayer ref={player} src={videoUrl} cover={lesson.subtitleCover} editableCover showControls
                 range={{ start: lesson.rangeStartSec, end: lesson.rangeEndSec }}

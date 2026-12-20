@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { WhisperClient } from '../../src/local/localSpeech';
+import { createLocalSpeech, WhisperClient } from '../../src/local/localSpeech';
+import { encodeWav } from '../../src/audio/wav';
 import { SpeechError } from '../../src/azure/speechService';
 import type { WorkerRequest, WorkerResponse } from '../../src/local/protocol';
 
@@ -7,11 +8,12 @@ import type { WorkerRequest, WorkerResponse } from '../../src/local/protocol';
 class FakeWorker {
   static all: FakeWorker[] = [];
   sent: WorkerRequest[] = [];
+  transfers: Transferable[][] = [];
   terminated = false;
   onmessage: ((ev: MessageEvent<WorkerResponse>) => void) | null = null;
   onerror: ((ev: ErrorEvent) => void) | null = null;
   constructor() { FakeWorker.all.push(this); }
-  postMessage(m: WorkerRequest) { this.sent.push(m); }
+  postMessage(m: WorkerRequest, transfer: Transferable[] = []) { this.sent.push(m); this.transfers.push(transfer); }
   terminate() { this.terminated = true; }
   reply(m: WorkerResponse | { id: number; ok: true; result: unknown }) { this.onmessage?.({ data: m } as MessageEvent<WorkerResponse>); }
   lastId() { return this.sent[this.sent.length - 1].id; }
@@ -64,5 +66,31 @@ describe('WhisperClient', () => {
     w.reply({ id: w.lastId(), ok: false, kind: 'model', message: 'fetch failed' });
     await expect(p).rejects.toMatchObject({ kind: 'model' });
     expect(w.terminated).toBe(false);
+  });
+});
+
+describe('createLocalSpeech', () => {
+  const wav = () => encodeWav(new Float32Array(16000), 16000);
+  it('tách lời: chuyển hẳn âm thanh sang Worker (không chép), nhận câu đã có người nói từ Worker', async () => {
+    const c = make();
+    const speech = createLocalSpeech(c);
+    const phrases = [{ speaker: 1, startMs: 0, endMs: 900, text: 'Hi.', words: [{ text: 'Hi.', startMs: 0, endMs: 900 }] }];
+    const p = speech.transcribe(wav(), 'en-US');
+    await new Promise((r) => setTimeout(r, 20));
+    const w = FakeWorker.all[0];
+    const req = w.sent[1] as Extract<WorkerRequest, { type: 'transcribe' }>;
+    expect(req.type).toBe('transcribe');
+    expect(w.transfers[1]).toEqual([req.pcm.buffer]);
+    w.reply({ id: req.id, ok: true, result: phrases });
+    expect(await p).toEqual(phrases);
+  });
+  it('chấm: cũng chuyển hẳn âm thanh', async () => {
+    const c = make();
+    const speech = createLocalSpeech(c);
+    void speech.assess(wav(), 'Hi.', 'en-US').catch(() => {});
+    await new Promise((r) => setTimeout(r, 20));
+    const w = FakeWorker.all[0];
+    const req = w.sent[1] as Extract<WorkerRequest, { type: 'score' }>;
+    expect(w.transfers[1]).toEqual([req.pcm.buffer]);
   });
 });

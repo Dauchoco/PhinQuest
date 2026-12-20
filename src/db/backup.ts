@@ -10,7 +10,7 @@ const FORMAT = 1;
 
 interface Manifest { format: number; kind: BackupKind; createdAt: number; appVersion: string; dbVersion: number }
 type LessonOut = Omit<Lesson, 'coverImage'> & { coverImage: { file: string; type: string } | null };
-interface VideoOut { id: string; fileName: string; mimeType: string; file: string }
+interface VideoOut { id: string; fileName: string; mimeType: string; size?: number; lastModified?: number; file: string }
 interface DataJson {
   lessons: LessonOut[]; sentences: Sentence[]; attempts: Attempt[]; videos: VideoOut[];
   recordings: { id: string; type: string; file: string }[]; pending: { id: string; type: string; file: string }[];
@@ -61,7 +61,7 @@ export async function exportBackup(kind: BackupKind): Promise<{ blob: Blob; file
     for (const v of await db.getAll('videos')) {
       const file = `videos/${v.id}`;
       put(file, await bytes(v.blob));
-      videos.push({ id: v.id, fileName: v.fileName, mimeType: v.mimeType, file });
+      videos.push({ id: v.id, fileName: v.fileName, mimeType: v.mimeType, size: v.size, lastModified: v.lastModified, file });
     }
     for (const id of await db.getAllKeys('recordings')) {
       const b = await db.get('recordings', id);
@@ -155,7 +155,7 @@ export async function importBackup(file: Blob, mode: 'replace' | 'merge'): Promi
   }
   for (const v of data.videos) {
     if (!videoIds.has(v.id) || await has('videos', v.id)) continue;
-    await tx.objectStore('videos').put({ id: v.id, fileName: v.fileName, mimeType: v.mimeType, blob: blobOf(v.file, v.mimeType)! });
+    await tx.objectStore('videos').put({ id: v.id, fileName: v.fileName, mimeType: v.mimeType, size: v.size, lastModified: v.lastModified, blob: blobOf(v.file, v.mimeType)! });
   }
   for (const s of data.sentences) {
     if (await has('sentences', s.id)) continue;

@@ -10,7 +10,10 @@ export type SpeakPhase =
   | { kind: 'scoring' }
   | { kind: 'result'; attempt: Attempt }
   | { kind: 'no-speech' }
-  | { kind: 'mic-error'; message: string };
+  | { kind: 'mic-error'; message: string }
+  | { kind: 'save-error'; message: string };
+
+const QUOTA_MSG = 'Trình duyệt hết chỗ lưu. Vào Chỗ của mẹ → Thống kê để xoá bớt bản ghi giọng cũ hoặc bài không dùng nữa.';
 
 /** Ghi âm một câu, chấm, lưu. Dùng chung cho Phần 1 và Phần 2. */
 export function useSpeak(onSaved: (a: Attempt) => void) {
@@ -36,7 +39,8 @@ export function useSpeak(onSaved: (a: Attempt) => void) {
       setPhase({ kind: 'result', attempt });
     } catch (e) {
       if (e instanceof SpeechError && e.kind === 'no-speech') setPhase({ kind: 'no-speech' });
-      else setPhase({ kind: 'mic-error', message: 'Có lỗi khi lưu. Hãy thử lại.' });
+      else if ((e as { name?: string })?.name === 'QuotaExceededError') setPhase({ kind: 'save-error', message: QUOTA_MSG });
+      else setPhase({ kind: 'save-error', message: 'Có lỗi khi lưu lượt nói. Tải lại trang rồi thử lại.' });
     }
   }, [onSaved]);
 

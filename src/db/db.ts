@@ -76,7 +76,11 @@ export async function deleteLesson(id: string): Promise<void> {
   const db = await openAppDb();
   const lesson = await db.get('lessons', id);
   const tx = db.transaction(['lessons', 'videos', 'sentences', 'attempts', 'recordings', 'pendingAudio'], 'readwrite');
-  if (lesson?.videoId) await tx.objectStore('videos').delete(lesson.videoId);
+  // Video có thể dùng chung cho nhiều bài (cùng một file): chỉ xoá khi không bài nào khác dùng.
+  if (lesson?.videoId) {
+    const others = (await tx.objectStore('lessons').getAll()).some((l) => l.id !== id && l.videoId === lesson.videoId);
+    if (!others) await tx.objectStore('videos').delete(lesson.videoId);
+  }
   for (const key of await tx.objectStore('sentences').index('lessonId').getAllKeys(id)) {
     await tx.objectStore('sentences').delete(key);
   }
@@ -99,6 +103,16 @@ export async function getVideo(id: string): Promise<StoredVideo | undefined> {
 }
 export async function deleteVideo(id: string): Promise<void> {
   await (await openAppDb()).delete('videos', id);
+}
+/** Id video đã lưu trùng file này (cùng tên, cỡ, ngày sửa), nếu có. */
+export async function findSameVideo(m: { fileName: string; size: number; lastModified: number }): Promise<string | undefined> {
+  let cursor = await (await openAppDb()).transaction('videos').store.openCursor();
+  while (cursor) {
+    const v = cursor.value;
+    if (v.fileName === m.fileName && v.size === m.size && v.lastModified === m.lastModified) return v.id;
+    cursor = await cursor.continue();
+  }
+  return undefined;
 }
 export async function listVideoIds(): Promise<string[]> {
   return (await openAppDb()).getAllKeys('videos');

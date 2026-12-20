@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import type { Sentence } from '../../db/schema';
 import { useSettings } from '../settingsContext';
 import { useLessonData } from './useLessonData';
+import { SpeakProblem } from './SpeakProblem';
 import { useSpeak } from './useSpeak';
 import { SegmentPlayer, type SegmentPlayerHandle } from '../common/SegmentPlayer';
 import { MicIndicator } from '../common/MicIndicator';
@@ -104,10 +105,7 @@ export function RolePlayPage() {
               )}
               {ph.kind === 'scoring' && <p className="kid-msg">Đang chấm… ⭐</p>}
               {ph.kind === 'no-speech' && <p className="kid-msg">Con chưa nói gì, thử lại nhé!</p>}
-              {ph.kind === 'mic-error' && (
-                <div className="stack"><p className="kid-msg">Micro chưa bật. Nhờ mẹ giúp nhé!</p>
-                  <p className="small muted">Cho người lớn: {ph.message}</p></div>
-              )}
+              <SpeakProblem phase={ph} />
               {ph.kind === 'result' && (
                 <ResultPanel attempt={ph.attempt} sentence={current} formula={formula}
                   onPlayWord={(t) => void player.current?.playSegment(Math.max(0, t.startSec - 0.1), t.endSec + 0.1)} />

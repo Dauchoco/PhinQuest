@@ -7,10 +7,20 @@ test.setTimeout(600_000);
 test.use(micFrom('tests/fixtures/tone.wav'));
 
 test('thiết lập tải bộ nghe thật, rồi thêm bài tách đúng 5 câu', async ({ page }) => {
+  const failed: string[] = [];
+  page.on('response', (r) => { if (r.status() >= 400) failed.push(`${r.status()} ${r.url()}`); });
+  page.on('requestfailed', (r) => failed.push(`lỗi ${r.url()}`));
+  const progress: number[] = [];
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await page.getByRole('button', { name: 'Tải bộ nghe giọng nói' }).click();
-  await expect(page.getByText('Đã tải xong')).toBeVisible({ timeout: 300_000 });
+  const bar = page.getByRole('progressbar');
+  while (!(await page.getByText('Đã tải xong').isVisible())) {
+    const v = await bar.getAttribute('aria-valuenow').catch(() => null);
+    if (v !== null) progress.push(Number(v));
+    await page.waitForTimeout(100);
+  }
+  for (let i = 1; i < progress.length; i++) expect(progress[i]).toBeGreaterThanOrEqual(progress[i - 1]);
   await page.getByRole('button', { name: /Nói thử/ }).click();
   await page.getByRole('button', { name: 'Nghe rõ, tiếp tục' }).click({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Cho phép giữ dữ liệu' }).click();
@@ -24,6 +34,7 @@ test('thiết lập tải bộ nghe thật, rồi thêm bài tách đúng 5 câu
     .sort((a, b) => a.order - b.order);
   expect(sentences).toHaveLength(5);
   expect(sentences.map((s) => s.speaker)).toEqual(['A', 'B', 'A', 'B', 'B']);
+  expect(failed).toEqual([]);
 });
 
 test('bấm Huỷ khi máy đang nghe video thì dừng ngay', async ({ page }) => {

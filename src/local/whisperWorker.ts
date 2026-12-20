@@ -1,46 +1,46 @@
 /// <reference lib="webworker" />
 import { env, pipeline, Tensor, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers';
-import { WHISPER_DTYPE, WHISPER_MODEL } from './model';
+import { WHISPER_APPROX_MB, WHISPER_DTYPE, WHISPER_MODEL } from './model';
 import type { WorkerRequest, WorkerResponse } from './protocol';
 import type { WhisperChunk } from './sentences';
 import type { TokenProb } from './wordProbScore';
+import type { RawPhrase } from '../azure/speechService';
+import { chunksToPhrases, createProgressTracker, tokenPieces } from './workerLogic';
 
 declare const self: DedicatedWorkerGlobalScope;
+/** Thư mục file chạy mô hình (có số phiên bản), do vite.config.ts điền. */
+declare const __ORT_DIR__: string;
 
 env.allowLocalModels = false;
 
 /** Chạy mô hình bằng file đi kèm trang (thư mục ort/ cạnh trang), không tải từ CDN ngoài. */
 function useBundledRuntime(appBase: string) {
-  (env.backends.onnx as { wasm: { wasmPaths: unknown } }).wasm.wasmPaths = new URL('ort/', appBase).href;
+  (env.backends.onnx as { wasm: { wasmPaths: unknown } }).wasm.wasmPaths = new URL(__ORT_DIR__, appBase).href;
 }
 
 let asrPromise: Promise<AutomaticSpeechRecognitionPipeline> | null = null;
-const fileBytes = new Map<string, { loaded: number; total: number }>();
 
 const post = (m: WorkerResponse) => self.postMessage(m);
 
 function loadAsr(): Promise<AutomaticSpeechRecognitionPipeline> {
   if (!asrPromise) {
+    const progress = createProgressTracker(WHISPER_APPROX_MB * 1_000_000);
     asrPromise = (pipeline('automatic-speech-recognition', WHISPER_MODEL, {
       device: 'wasm',
       dtype: WHISPER_DTYPE,
       progress_callback: (p: { status: string; file?: string; loaded?: number; total?: number }) => {
         if (p.status !== 'progress' || !p.file || !p.total) return;
-        fileBytes.set(p.file, { loaded: p.loaded ?? 0, total: p.total });
-        let loadedBytes = 0;
-        let totalBytes = 0;
-        for (const f of fileBytes.values()) { loadedBytes += f.loaded; totalBytes += f.total; }
-        post({ type: 'progress', loadedBytes, totalBytes });
+        post({ type: 'progress', ...progress.update(p.file, p.loaded ?? 0, p.total) });
       },
     }) as Promise<AutomaticSpeechRecognitionPipeline>).catch((e) => { asrPromise = null; throw e; });
   }
   return asrPromise;
 }
 
-async function transcribe(pcm: Float32Array): Promise<WhisperChunk[]> {
+async function transcribe(pcm: Float32Array): Promise<RawPhrase[]> {
   const asr = await loadAsr();
   const out = (await asr(pcm, { return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5 })) as { chunks?: WhisperChunk[] };
-  return out.chunks ?? [];
+  return chunksToPhrases(out.chunks ?? [], pcm, 16000);
 }
 
 /** Một lượt "ép theo câu mẫu": xác suất mô hình gán cho từng mảnh của câu mẫu khi nghe tiếng bé. */
@@ -60,6 +60,7 @@ async function score(pcm: Float32Array, text: string): Promise<TokenProb[]> {
   const { logits } = await model({ input_features, decoder_input_ids });
   const [, , V] = logits.dims as number[];
   const data = logits.data as Float32Array;
+  const pieces = tokenPieces(refIds, (x) => tokenizer.decode(x));
   const out: TokenProb[] = [];
   for (let t = prefix.length; t < ids.length; t++) {
     const off = (t - 1) * V; // vị trí t-1 dự đoán mảnh t
@@ -67,7 +68,7 @@ async function score(pcm: Float32Array, text: string): Promise<TokenProb[]> {
     for (let v = 0; v < V; v++) if (data[off + v] > max) max = data[off + v];
     let sum = 0;
     for (let v = 0; v < V; v++) sum += Math.exp(data[off + v] - max);
-    out.push({ text: tokenizer.decode([ids[t]]), prob: Math.exp(data[off + ids[t]] - max) / sum });
+    out.push({ text: pieces[t - prefix.length], prob: Math.exp(data[off + ids[t]] - max) / sum });
   }
   return out;
 }

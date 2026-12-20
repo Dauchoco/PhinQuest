@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { unzipSync, strFromU8 } from 'fflate';
 import {
   addAttempt, closeAppDb, getLesson, getPendingWav, getRecording, getSettings, getVideo, listAttempts, listLessons,
-  listSentences, listVideoIds, replaceSentences, saveLesson, saveSettings, saveVideo,
+  findSameVideo, listSentences, listVideoIds, replaceSentences, saveLesson, saveSettings, saveVideo,
 } from '../../src/db/db';
 import { backupDue, exportBackup, importBackup } from '../../src/db/backup';
 import { visibleLessons } from '../../src/lesson/rolePlay';
@@ -42,7 +42,7 @@ async function seed() {
   await saveSettings({ azureKey: KEY, azureRegion: 'southeastasia', setupDone: true, formula: PRESETS.advanced });
   for (const id of ['L1', 'L2']) {
     await saveLesson(lesson(id));
-    await saveVideo({ id: 'v-' + id, blob: new Blob(['video-' + id], { type: 'video/mp4' }), fileName: id + '.mp4', mimeType: 'video/mp4' });
+    await saveVideo({ id: 'v-' + id, blob: new Blob(['video-' + id], { type: 'video/mp4' }), fileName: id + '.mp4', mimeType: 'video/mp4', size: 7, lastModified: 42 });
     await replaceSentences(id, [{ id: id + '-s0', lessonId: id, order: 0, speaker: 'A', startSec: 0, endSec: 1, text: 'Hello',
       words: [{ text: 'Hello', startSec: 0, endSec: 1 }] }]);
   }
@@ -91,6 +91,7 @@ describe('sao lưu', () => {
     expect(await blobText(await getPendingWav('a2'))).toBe('wav-a2');
     expect((await getSettings()).formula).toEqual(PRESETS.advanced);
     expect((await getSettings()).azureKey).toBe('');
+    expect(await findSameVideo({ fileName: 'L1.mp4', size: 7, lastModified: 42 })).toBe('v-L1');
   });
 
   it('thay thế giữ khoá Azure của máy đang dùng và xoá dữ liệu cũ', async () => {

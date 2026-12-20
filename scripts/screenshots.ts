@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { completeSetup, importLesson, micFrom, mockSpeech, samplePhrases, seedAttempts } from '../tests/e2e/helpers';
 
 const OUT = 'public/huong-dan/img/';
+/** Video minh hoạ (tests/fixtures/make-guide-video.sh): hai nhân vật, có phụ đề in sẵn. */
+const GUIDE_VIDEO = 'tests/fixtures/guide-dialog.mp4';
 const mic = micFrom('tests/fixtures/tone.wav');
 test.use({ ...mic, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
 
@@ -19,13 +21,13 @@ test('chụp ảnh cho hướng dẫn', async ({ page }) => {
 
   await completeSetup(page);
   await page.goto('/#/me/them-bai');
-  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  await page.getByTestId('video-file').setInputFiles(GUIDE_VIDEO);
   await page.waitForFunction(() => (document.querySelector('#range-to') as HTMLInputElement)?.value !== '0:00');
   await page.getByLabel('Từ (phút:giây)').fill('0:02');
   await page.getByLabel('Đến (phút:giây)').fill('0:12');
   await shot(page, 'them-bai.png');
 
-  const id = await importLesson(page, '0:02', '0:12', false);
+  const id = await importLesson(page, '0:02', '0:12', false, GUIDE_VIDEO);
   await page.getByLabel('Tên vai A').fill('Tom');
   await page.getByLabel('Tên vai B').fill('Lily');
   await page.getByLabel(/Che phụ đề/).check();

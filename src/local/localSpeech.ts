@@ -1,7 +1,6 @@
 import { SpeechError, type AssessmentResult, type LoadProgress, type RawPhrase, type SpeechService } from '../azure/speechService';
-import { assignSpeakers, countLongPauses } from './diarize';
+import { countLongPauses } from './diarize';
 import type { WorkerRequest, WorkerResponse } from './protocol';
-import { chunksToSentences, type WhisperChunk } from './sentences';
 import { readWav } from './wav';
 import { scoreFromTokenProbs, type TokenProb } from './wordProbScore';
 
@@ -90,23 +89,15 @@ export function createLocalSpeech(client = new WhisperClient()): SpeechService {
     },
 
     async transcribe(wav): Promise<RawPhrase[]> {
-      const samples = await pcm16k(wav);
-      const chunks = await client.call<WhisperChunk[]>({ type: 'transcribe', pcm: samples.slice() });
-      const sentences = chunksToSentences(chunks, samples.length / 16000);
-      const speakers = assignSpeakers(sentences, samples, 16000);
-      return sentences.map((s, i) => ({
-        speaker: speakers[i],
-        startMs: Math.round(s.startSec * 1000),
-        endMs: Math.round(s.endSec * 1000),
-        text: s.text,
-        words: s.words.map((w) => ({ text: w.text, startMs: Math.round(w.startSec * 1000), endMs: Math.round(w.endSec * 1000) })),
-      }));
+      // Tách câu và đoán người nói đều làm trong Worker; âm thanh được chuyển hẳn sang (không chép).
+      const pcm = await pcm16k(wav);
+      return client.call<RawPhrase[]>({ type: 'transcribe', pcm }, [pcm.buffer]);
     },
 
     async assess(wav, referenceText): Promise<AssessmentResult> {
       const samples = await pcm16k(wav);
       const pauses = countLongPauses(samples, 16000);
-      const tokens = await client.call<TokenProb[]>({ type: 'score', pcm: samples.slice(), text: referenceText });
+      const tokens = await client.call<TokenProb[]>({ type: 'score', pcm: samples, text: referenceText }, [samples.buffer]);
       return scoreFromTokenProbs(referenceText, tokens, pauses);
     },
   };

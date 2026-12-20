@@ -1,4 +1,4 @@
-import type { WhisperChunk } from './sentences';
+import type { RawPhrase } from '../azure/speechService';
 import type { TokenProb } from './wordProbScore';
 
 export type WorkerRequest =
@@ -9,5 +9,5 @@ export type WorkerRequest =
 
 export type WorkerResponse =
   | { type: 'progress'; loadedBytes: number; totalBytes: number }
-  | { id: number; ok: true; result: null | WhisperChunk[] | TokenProb[] }
+  | { id: number; ok: true; result: null | RawPhrase[] | TokenProb[] }
   | { id: number; ok: false; kind: 'model' | 'unknown'; message: string };

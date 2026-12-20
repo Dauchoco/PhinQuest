@@ -205,3 +205,9 @@ input, select, textarea { font: inherit; }
   .guide-shot img { box-shadow: none; }
   .guide-body a { color: inherit; }
 }
+
+/* Chỗ giữ biểu đồ trong lúc tải thư viện biểu đồ. */
+.chart-wait { min-height: 160px; border-radius: 12px; background: #f6f1ea; }
+/* Ô tích nằm cùng dòng với chữ dài (chữ tự xuống dòng bên cạnh ô tích). */
+label.row { flex-wrap: nowrap; }
+label.row > input[type='checkbox'] { flex: none; }

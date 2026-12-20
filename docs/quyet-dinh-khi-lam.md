@@ -71,15 +71,31 @@ Ghi lại các quyết định người làm đã tự đưa ra trong lúc xây 
 - Final: Ruling: declined — window.__mockSpeechConfig hook in production — inert unless set by a test — cost if wrong: none for the user.
 - Final: Ruling: declined — azureSpeech.ts unverified against live Azure — the engine is optional and no key exists — cost if wrong: Azure mode may need fixes if she ever gets a key.
 
-## Lỗi nhỏ để lại (Deferred minors)
+## Lỗi nhỏ đã sửa sau (20/12/2026)
 
-- Final: minor (deferred): #8 PCM copied instead of transferred to the worker.
-- Final: minor (deferred): #9 assignSpeakers pitch analysis runs on the main thread (seconds-long freeze at end of a 15-min transcription).
-- Final: minor (deferred): #10 model download progress can jump backwards when big files register late.
-- Final: minor (deferred): #11 per-token decode can misattribute tokens after rare non-ASCII characters.
-- Final: minor (deferred): #13 ORT wasm shipped twice in dist/ and ort/ files not content-hashed.
-- Final: minor (deferred): #15 accent labels mention intonation even in local mode.
-- Final: minor (deferred): #16 storage-full during attempt save shown to the child as a mic problem.
-- Final: minor (deferred): #17 re-selecting a video in the editor has no file-type/quota handling.
-- Final: minor (deferred): #18 several lessons from one source file each store a full copy.
-- Final: minor (deferred): main bundle ~715 KB (recharts); guide screenshots use the synthetic test video.
+Mười lỗi nhỏ còn để lại sau lần rà soát cuối đã được sửa hết, mỗi lỗi có test thấy hỏng trước rồi mới sửa:
+
+- #8 Âm thanh được chuyển hẳn sang Worker, không chép (test `whisperClient.test.ts` → createLocalSpeech).
+- #9 Tách câu và đoán người nói chạy trong Worker, trang không bị đứng (`workerLogic.test.ts` → chunksToPhrases).
+- #10 Thanh tiến độ tải bộ nghe không lùi (`workerLogic.test.ts`; kiểm thêm bằng tải thật trên bản build).
+- #11 Chữ của từng mảnh câu mẫu giải mã dần từ đầu câu, ký tự nhiều byte không làm lệch từ (`workerLogic.test.ts` → tokenPieces).
+- #13 Bỏ bản .wasm thừa 26 MB trong bản build; file chạy mô hình nằm trong thư mục có số phiên bản `ort/<phiên bản>/` (`ortPlugin.test.ts`; trang thật không có yêu cầu nào lỗi).
+- #15 Nhãn "Giọng chấm điểm" không hứa chấm ngữ điệu khi chấm trên máy (`lessonEditor.test.tsx`).
+- #16 Hết chỗ lưu khi bé nói thì báo "Chưa lưu được. Nhờ mẹ giúp nhé!" kèm lời dặn người lớn, không còn báo nhầm là lỗi micro (`useSpeak.test.tsx`).
+- #17 Chọn lại video trong trang sửa bài: kiểm tra đúng file video, báo lỗi hết chỗ lưu, xoá bản video cũ nếu không bài nào dùng (`videoShare.test.ts`).
+- #18 Nhiều bài từ cùng một file video chỉ lưu một bản; xoá một bài không xoá video bài khác đang dùng (`videoShare.test.ts`, `backup.test.ts`).
+- Thư viện biểu đồ chỉ tải khi mở trang Thống kê: phần chính của trang từ 715 KB còn 298 KB (kiểm bằng kết quả build).
+- Ảnh trong hướng dẫn dùng video minh hoạ có hai nhân vật và phụ đề in sẵn (`tests/fixtures/make-guide-video.sh`).
+- Ô tích "Che phụ đề" và các ô tích có chữ dài không còn bị đẩy xuống một dòng riêng (kiểm bằng ảnh chụp).
+
+### Quyết định trong lần sửa này
+
+- Ruling: nhận ra "cùng một file video" bằng tên + cỡ + ngày sửa file — video lưu trước bản này không có cỡ/ngày nên không được dùng chung — cái giá nếu sai: hai file khác nhau trùng cả ba thông tin (gần như không xảy ra) thì bài sau dùng nhầm video bài trước.
+- Ruling: mảnh dở của ký tự nhiều byte có chữ rỗng, cả ký tự tính cho mảnh cuối — cái giá nếu sai: điểm của từ có ký tự lạ (emoji, dấu nháy cong) hơi lệch.
+- Ruling: bỏ hẳn bản .wasm Vite tự chép vì Worker luôn dùng `ort/<phiên bản>/` (đặt trước khi tạo phiên chạy) — đã kiểm bằng bộ nghe thật trên bản build, không có yêu cầu mạng nào lỗi — cái giá nếu sai: bộ nghe không chạy, sẽ lộ ngay ở bước tải.
+- Ruling: CSS ô tích (`label.row` không xuống dòng) không có test tự động, kiểm bằng ảnh chụp hướng dẫn — cái giá nếu sai: một dòng chữ bị lệch.
+- Ruling: video minh hoạ vẫn là hình vẽ tự tạo, không phải video người thật (không có video thật được phép dùng) — cái giá nếu sai: ảnh hướng dẫn trông đơn giản.
+
+## Lỗi nhỏ còn để lại
+
+Không còn.

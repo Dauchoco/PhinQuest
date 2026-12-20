@@ -55,9 +55,9 @@ export const samplePhrases = [
 ];
 
 /** Thêm bài qua giao diện (Azure giả phải đã cài bằng mockSpeech). Trả về id bài. */
-export async function importLesson(page: Page, from = '0:02', to = '0:12', save = true): Promise<string> {
+export async function importLesson(page: Page, from = '0:02', to = '0:12', save = true, video = 'tests/fixtures/dialog.mp4'): Promise<string> {
   await page.goto('/#/me/them-bai');
-  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  await page.getByTestId('video-file').setInputFiles(video);
   await page.waitForFunction(() => (document.querySelector('#range-to') as HTMLInputElement)?.value !== '0:00');
   await page.getByLabel('Từ (phút:giây)').fill(from);
   await page.getByLabel('Đến (phút:giây)').fill(to);

@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Attempt, Lesson, Sentence } from '../../db/schema';
 import {
@@ -10,7 +10,11 @@ import {
 } from '../../scoring/stats';
 import { playClip } from '../../audio/playClip';
 import { useSettings } from '../settingsContext';
-import { ComponentMini, DailyChart, shortDay } from './dashboardCharts';
+import { shortDay } from './chartFormat';
+// Thư viện biểu đồ khá nặng: chỉ tải khi mẹ mở trang Thống kê (bé không phải tải).
+const DailyChart = lazy(() => import('./dashboardCharts').then((m) => ({ default: m.DailyChart })));
+const ComponentMini = lazy(() => import('./dashboardCharts').then((m) => ({ default: m.ComponentMini })));
+const chartWait = <div className="chart-wait" aria-hidden />;
 import { COMPONENT_LABELS } from './ScoringSettingsPage';
 
 const RANGES: { key: RangeKey; label: string }[] = [
@@ -119,14 +123,14 @@ export function DashboardPage() {
             <thead><tr><th>Ngày</th><th>Phần 1</th><th>Phần 2</th></tr></thead>
             <tbody>{daily.map((d) => <tr key={d.day}><td>{shortDay(d.day)}</td><td>{d.practice ?? '—'}</td><td>{d.roleplay ?? '—'}</td></tr>)}</tbody>
           </table>
-        ) : <DailyChart data={daily} threshold={f.passThreshold} />}
+        ) : <Suspense fallback={chartWait}><DailyChart data={daily} threshold={f.passThreshold} /></Suspense>}
       </div>
 
       <div className="card">
         <h2>Bé yếu ở mặt nào</h2>
         <div className="mini-grid">
           {(['accuracy', 'completeness', 'fluency', 'prosody'] as const).map((c) => (
-            <ComponentMini key={c} title={COMPONENT_LABELS[c].name} data={comps} dataKey={c} off={!f.enabled[c]} />
+            <Suspense key={c} fallback={chartWait}><ComponentMini title={COMPONENT_LABELS[c].name} data={comps} dataKey={c} off={!f.enabled[c]} /></Suspense>
           ))}
         </div>
       </div>

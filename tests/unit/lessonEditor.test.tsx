@@ -64,6 +64,12 @@ describe('trang cài đặt bài', () => {
     expect(await listAttempts({ lessonId: 'L1' })).toHaveLength(1);
   });
 
+  it('chấm trên máy: nhãn giọng chấm không hứa chấm ngữ điệu', async () => {
+    renderEditor();
+    const opt = await screen.findByRole('option', { name: /Giọng Mỹ/ });
+    expect(opt.textContent).not.toMatch(/có chấm ngữ điệu/);
+    expect(screen.getByText(/ngữ điệu chỉ chấm khi dùng Azure/)).toBeInTheDocument();
+  });
   it('đổi tên vai và giọng chấm được lưu', async () => {
     const user = userEvent.setup();
     renderEditor();

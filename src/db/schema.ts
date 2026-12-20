@@ -22,7 +22,11 @@ export interface Lesson {
   coverImage: Blob | null; speakerNames: Record<SpeakerId, string>; locale: Locale; subtitleCover: SubtitleCover;
 }
 
-export interface StoredVideo { id: string; blob: Blob; fileName: string; mimeType: string }
+export interface StoredVideo {
+  id: string; blob: Blob; fileName: string; mimeType: string;
+  /** Để nhận ra cùng một file khi tạo nhiều bài từ một video (bản cũ không có). */
+  size?: number; lastModified?: number;
+}
 
 export interface ScoreComponents { accuracy: number; completeness: number; fluency: number; prosody: number | null }
 

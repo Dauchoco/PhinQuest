@@ -1,5 +1,5 @@
 import type { Lesson, StoredVideo } from '../db/schema';
-import { deleteLesson, deleteVideo, replaceSentences, saveLesson, saveVideo as dbSaveVideo } from '../db/db';
+import { deleteLesson, deleteVideo, findSameVideo, listLessons, replaceSentences, saveLesson, saveVideo as dbSaveVideo } from '../db/db';
 import { decodeSegment } from '../audio/decode';
 import { encodeWav } from '../audio/wav';
 import { markImporting, unmarkImporting } from './orphanVideos';
@@ -17,11 +17,19 @@ export class ImportError extends Error {
   constructor(message: string) { super(message); this.name = 'ImportError'; }
 }
 
+const NOT_VIDEO_MSG = 'File này không phải video. Hãy chọn file video (ví dụ .mp4).';
+const TOO_BIG_MSG = 'File lớn hơn 1 GB. Hãy tải video ở chất lượng thấp hơn (ví dụ 480p hoặc 720p).';
+function validateFile(file: { size: number; type: string }): string | null {
+  if (!file.type.startsWith('video/')) return NOT_VIDEO_MSG;
+  if (file.size > MAX_FILE_BYTES) return TOO_BIG_MSG;
+  return null;
+}
+
 export function validateImport(
   file: { size: number; type: string }, startSec: number, endSec: number, durationSec: number,
 ): string | null {
-  if (!file.type.startsWith('video/')) return 'File này không phải video. Hãy chọn file video (ví dụ .mp4).';
-  if (file.size > MAX_FILE_BYTES) return 'File lớn hơn 1 GB. Hãy tải video ở chất lượng thấp hơn (ví dụ 480p hoặc 720p).';
+  const bad = validateFile(file);
+  if (bad) return bad;
   if (endSec <= startSec) return 'Điểm "Đến" phải sau điểm "Từ".';
   if (endSec > durationSec + 0.5) return 'Điểm "Đến" vượt quá độ dài video.';
   if (durationSec > MAX_SOURCE_SEC) return 'Video dài hơn 60 phút, máy có thể không đủ bộ nhớ để đọc. Hãy cắt video ngắn lại (chỉ giữ phần cần học) rồi chọn lại.';
@@ -56,7 +64,9 @@ export async function importVideo(
   const save = deps.saveVideo ?? dbSaveVideo;
   const capture = deps.captureCover ?? captureFrame;
   const lessonId = crypto.randomUUID();
-  const videoId = crypto.randomUUID();
+  // Nhiều bài từ cùng một file video thì dùng chung một bản đã lưu.
+  const sameVideo = await findSameVideo({ fileName: file.name, size: file.size, lastModified: file.lastModified }).catch(() => undefined);
+  const videoId = sameVideo ?? crypto.randomUUID();
   const check = () => { if (signal.aborted) throw new ImportError('Đã huỷ.'); };
   const speech = getSpeechService();
   // Bấm "Huỷ" thì dừng ngay bộ nghe (tách lời có thể mất nhiều phút).
@@ -65,7 +75,7 @@ export async function importVideo(
   markImporting(videoId);
   try {
     onStage('saving');
-    await save({ id: videoId, blob: file, fileName: file.name, mimeType: file.type });
+    if (!sameVideo) await save(videoRecord(videoId, file));
     check();
     onStage('extracting');
     let samples: Float32Array;
@@ -97,11 +107,37 @@ export async function importVideo(
     return lessonId;
   } catch (e) {
     await deleteLesson(lessonId).catch(() => {});
-    await deleteVideo(videoId).catch(() => {});
+    if (!sameVideo) await deleteVideo(videoId).catch(() => {});
     throw signal.aborted ? new ImportError('Đã huỷ.') : toImportError(e);
   } finally {
     signal.removeEventListener('abort', stop);
     unmarkImporting(videoId);
+  }
+}
+
+function videoRecord(id: string, file: File): StoredVideo {
+  return { id, blob: file, fileName: file.name, mimeType: file.type, size: file.size, lastModified: file.lastModified };
+}
+
+/**
+ * Chọn lại file video cho một bài (trang sửa bài). Kiểm tra file, báo lỗi tiếng Việt,
+ * xoá bản video cũ nếu không bài nào khác dùng. Trả bài đã cập nhật.
+ */
+export async function replaceLessonVideo(lesson: Lesson, file: File, save = dbSaveVideo): Promise<Lesson> {
+  const bad = validateFile(file);
+  if (bad) throw new ImportError(bad);
+  const same = await findSameVideo({ fileName: file.name, size: file.size, lastModified: file.lastModified });
+  const id = same ?? crypto.randomUUID();
+  try {
+    if (!same) await save(videoRecord(id, file));
+    const next: Lesson = { ...lesson, videoId: id, videoFileName: file.name, updatedAt: Date.now() };
+    await saveLesson(next);
+    const old = lesson.videoId;
+    if (old && old !== id && !(await listLessons()).some((l) => l.id !== lesson.id && l.videoId === old)) await deleteVideo(old);
+    return next;
+  } catch (e) {
+    if (!same) await deleteVideo(id).catch(() => {});
+    throw toImportError(e);
   }
 }
 
