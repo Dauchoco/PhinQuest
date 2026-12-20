@@ -99,7 +99,8 @@ export function GuidePage() {
             <li>Dưới video có <b>thanh cắt</b>. Không cắt gì thì cả video thành một bài.
               Muốn tách thành nhiều bài (mỗi chủ đề một bài) hoặc bỏ phần mở đầu/kết thúc: đưa chuột lên thanh đến chỗ cần cắt rồi nhấn phím <b>S</b>
               (hoặc phát video đến đó rồi bấm <b>✂ Cắt tại đây</b>). Kéo vạch để chỉnh; bấm vạch rồi nhấn <b>Delete</b> (hoặc bấm dấu ×) để xoá vạch.
-              Phím ← → lùi/tiến 1 giây, phím cách để phát/dừng.</li>
+              Phím ← → lùi/tiến 1 giây, phím cách để phát/dừng. Lỡ tay thì nhấn <b>Ctrl+Z</b> (hoặc bấm <b>↶ Hoàn tác</b>) để quay lại bước vừa làm,
+              <b>Ctrl+Y</b> (hoặc <b>↷ Làm lại</b>) để làm lại.</li>
             <li>Bên dưới thanh là danh sách các đoạn: đặt tên cho từng đoạn (tên bài), bấm <b>▶ Nghe thử</b> để nghe lại,
               đánh dấu <b>Bỏ đoạn này</b> cho phần không cần học. Mỗi đoạn dài tối đa 15 phút.</li>
             <li>Bấm <b>Tạo bài</b> (hoặc <b>Tạo 3 bài</b>…) và chờ chữ "Máy đang nghe video…" chạy xong cho từng đoạn. Thường mất khoảng bằng độ dài đoạn (đoạn 5 phút ≈ vài phút), máy yếu lâu hơn. Đừng đóng tab trong lúc chờ.</li>
@@ -114,6 +115,9 @@ export function GuidePage() {
             <li><b>Tách</b> một câu dài thành hai, <b>gộp</b> với câu trên, hoặc <b>xoá</b> câu thừa.</li>
             <li>Bật <b>Che phụ đề</b>: kéo ô che lên chỗ có chữ trong video và kéo góc để chỉnh cỡ, để bé nghe chứ không đọc.</li>
             <li>Chọn <b>Giọng chấm điểm</b>: Mỹ (mặc định) hay Anh.</li>
+            <li>Lỡ xoá hay gộp nhầm: nhấn <b>Ctrl+Z</b> (hoặc bấm <b>↶ Hoàn tác</b>) để quay lại từng bước, <b>Ctrl+Y</b> để làm lại.
+              Đang gõ trong một ô chữ thì Ctrl+Z chỉ sửa chữ trong ô đó; bấm ra ngoài ô rồi nhấn để quay lại cả bước.
+              Thay file video và bấm Lưu bài thì không hoàn tác được.</li>
           </ul>
           <Shot name="sua-bai.png" alt="Màn hình sửa bài: danh sách câu và ô che phụ đề" />
           <p>Bấm <b>Lưu bài</b>. Chỉ bài đã lưu mới hiện cho bé.</p>
