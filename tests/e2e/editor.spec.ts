@@ -21,8 +21,12 @@ test('che phụ đề: kéo ô lên, lưu, mở lại vẫn đúng chỗ', async
   expect(lesson.subtitleCover.y).toBeGreaterThan(0.8 - 0.3 - 0.01);
   expect(lesson.subtitleCover.y).toBeLessThan(0.8 - 0.3 + 0.01);
   await page.goto(`/#/me/bai/${id}`);
-  const again = await page.getByTestId('subtitle-cover').boundingBox();
-  expect(Math.abs((again!.y - wrap!.y) / wrap!.height - lesson.subtitleCover.y)).toBeLessThan(0.01);
+  // Đợi video nạp xong (khung video đủ cao) rồi mới đo.
+  await expect.poll(async () => {
+    const w = await page.locator('.player-wrap').boundingBox();
+    const again = await page.getByTestId('subtitle-cover').boundingBox();
+    return Math.abs((again!.y - w!.y) / w!.height - lesson.subtitleCover.y);
+  }).toBeLessThan(0.01);
 });
 
 test('nghe thử câu 1 dừng đúng cuối câu', async ({ page }) => {
