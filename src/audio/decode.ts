@@ -31,3 +31,10 @@ export async function decodeSegment(
     return { samples: await resampleTo16kMono(part), sampleRate: TARGET_RATE };
   }
 }
+
+/** Đọc tiếng cả file một lần, trả PCM 16 kHz mono (dùng khi cắt một video thành nhiều bài). */
+export async function decodeAll(file: Blob): Promise<Float32Array> {
+  const ctx = new OfflineAudioContext(1, 1, TARGET_RATE);
+  const full = await ctx.decodeAudioData(await file.arrayBuffer());
+  return resampleTo16kMono(full);
+}

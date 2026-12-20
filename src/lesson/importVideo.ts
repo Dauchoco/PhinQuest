@@ -1,6 +1,6 @@
 import type { Lesson, StoredVideo } from '../db/schema';
 import { deleteLesson, deleteVideo, findSameVideo, listLessons, replaceSentences, saveLesson, saveVideo as dbSaveVideo } from '../db/db';
-import { decodeSegment } from '../audio/decode';
+import { decodeAll as realDecodeAll, decodeSegment } from '../audio/decode';
 import { encodeWav } from '../audio/wav';
 import { markImporting, unmarkImporting } from './orphanVideos';
 import { getSpeechService, SpeechError, speechErrorMessage } from '../azure/speechService';
@@ -46,6 +46,8 @@ export function validateImport(
 
 export interface ImportDeps {
   decode?: typeof decodeSegment;
+  /** Đọc tiếng cả file (importSegments dùng một lần cho mọi đoạn). */
+  decodeAll?: (file: Blob) => Promise<Float32Array>;
   saveVideo?: (v: StoredVideo) => Promise<void>;
   captureCover?: (file: Blob, atSec: number) => Promise<Blob | null>;
   /** Tên bài; mặc định là tên file bỏ đuôi. */
@@ -129,22 +131,30 @@ export interface SegmentResult { title: string; lessonId: string | null; error: 
 
 /**
  * Tạo lần lượt mỗi đoạn một bài nháp từ cùng một file (video chỉ lưu một lần).
- * Một đoạn lỗi thì ghi lại rồi làm tiếp. Huỷ thì ném ImportError('Đã huỷ.'): bài đã xong được giữ, bài đang làm bị dọn.
- * Mỗi đoạn đọc tiếng riêng, để không giữ cả file đã giải mã trong bộ nhớ suốt lúc máy nghe.
+ * Một đoạn lỗi thì ghi lại rồi làm tiếp. Huỷ thì ném ImportError('Đã huỷ.') có `partial` là các bài đã xong (được giữ);
+ * bài đang làm bị dọn.
  */
 export async function importSegments(
   file: File, jobs: SegmentJob[], onProgress: (i: number, stage: ImportStage) => void,
   signal: AbortSignal, deps: ImportDeps = {},
 ): Promise<SegmentResult[]> {
   const out: SegmentResult[] = [];
+  // Đọc tiếng cả file một lần rồi cắt từng phần: nhanh hơn và không giải mã lại file lớn cho mỗi đoạn.
+  let all: Promise<Float32Array> | null = null;
+  const decode = deps.decode ?? (async (f: Blob, start: number, end: number) => {
+    all ??= (deps.decodeAll ?? realDecodeAll)(f);
+    const samples = await all;
+    return { samples: samples.subarray(Math.floor(start * 16000), Math.min(samples.length, Math.floor(end * 16000))), sampleRate: 16000 as const };
+  });
+  const cancelled = () => Object.assign(new ImportError('Đã huỷ.'), { partial: out });
   for (let i = 0; i < jobs.length; i++) {
-    if (signal.aborted) throw new ImportError('Đã huỷ.');
+    if (signal.aborted) throw cancelled();
     const j = jobs[i];
     try {
-      const id = await importVideo(file, j.start, j.end, (st) => onProgress(i, st), signal, { ...deps, title: j.title });
+      const id = await importVideo(file, j.start, j.end, (st) => onProgress(i, st), signal, { ...deps, decode, title: j.title });
       out.push({ title: j.title, lessonId: id, error: null });
     } catch (e) {
-      if (signal.aborted) throw new ImportError('Đã huỷ.');
+      if (signal.aborted) throw cancelled();
       out.push({ title: j.title, lessonId: null, error: (e as Error).message });
     }
   }

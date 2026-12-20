@@ -40,13 +40,16 @@ describe('vạch cắt', () => {
     expect(moveCut(s, 1, 40, D).cuts).toEqual([20, 40]);
   });
 
-  it('xoá vạch: gộp hai đoạn, giữ thông tin đoạn bên trái', () => {
+  it('xoá vạch: gộp hai đoạn; tên lấy đoạn trái (trái chưa đặt thì lấy phải); chỉ bỏ khi cả hai đều bỏ', () => {
     let s = addCut(addCut(initialCuts(), 20, D), 60, D);
-    s = setSegMeta(s, 0, { name: 'Mở đầu', skipped: true });
-    s = setSegMeta(s, 1, { name: 'Pets' });
-    const r = removeCut(s, 0);
+    s = setSegMeta(s, 0, { skipped: true });
+    s = setSegMeta(s, 1, { name: 'Shopping' });
+    let r = removeCut(s, 0);
     expect(r.cuts).toEqual([60]);
-    expect(r.segs).toEqual([{ name: 'Mở đầu', skipped: true }, { name: null, skipped: false }]);
+    expect(r.segs).toEqual([{ name: 'Shopping', skipped: false }, { name: null, skipped: false }]);
+    s = setSegMeta(setSegMeta(s, 0, { name: 'Mở đầu' }), 1, { skipped: true });
+    r = removeCut(s, 0);
+    expect(r.segs[0]).toEqual({ name: 'Mở đầu', skipped: true });
   });
 
   it('đoạn quá ngắn hoặc quá 15 phút thì báo; đoạn bị bỏ thì không báo', () => {

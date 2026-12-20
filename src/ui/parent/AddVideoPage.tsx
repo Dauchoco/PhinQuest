@@ -36,12 +36,14 @@ export function AddVideoPage() {
   const [stage, setStage] = useState<Stage | null>(null);
   const [jobIndex, setJobIndex] = useState(0);
   const [results, setResults] = useState<SegmentResult[] | null>(null);
+  const [cancelledAt, setCancelledAt] = useState(false);
   const [modelProgress, setModelProgress] = useState<LoadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hoverRef = useRef<number | null>(null);
   const stopAtRef = useRef<number | null>(null);
+  const previewSeekRef = useRef(false); // lần tua sắp tới là do nút Nghe thử
   const abortRef = useRef<AbortController | null>(null);
   const navigate = useNavigate();
 
@@ -69,6 +71,7 @@ export function AddVideoPage() {
   const cutHere = () => {
     const t = hoverRef.current ?? videoRef.current?.currentTime ?? 0;
     setCuts((c) => addCut(c, t, duration));
+    setSelected(null); // số thứ tự vạch đổi khi thêm vạch, bỏ chọn để Delete không xoá nhầm
   };
 
   // Phím tắt: S cắt (ở chỗ chuột nếu chuột trên thanh, không thì ở chỗ đang phát), ←/→ 1 giây, Space phát/dừng, Delete xoá vạch.
@@ -78,8 +81,9 @@ export function AddVideoPage() {
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return;
       const v = videoRef.current;
       const onVideo = e.target === v; // khung video tự xử lý Space và mũi tên
-      if (e.key === 's' || e.key === 'S') { e.preventDefault(); cutHere(); return; }
+      if (e.key === 's' || e.key === 'S') { e.preventDefault(); if (!e.repeat) cutHere(); return; }
       if ((e.key === 'Delete' || e.key === 'Backspace') && selected !== null) {
+        if (e.repeat) { e.preventDefault(); return; }
         e.preventDefault();
         setCuts((c) => removeCut(c, selected));
         setSelected(null);
@@ -98,6 +102,8 @@ export function AddVideoPage() {
     if (!f) return;
     setError(null);
     setResults(null);
+    setCancelledAt(false);
+    stopAtRef.current = null;
     setFile(f);
     setUrl(URL.createObjectURL(f));
     setDuration(0);
@@ -115,6 +121,7 @@ export function AddVideoPage() {
   const playSegment = (start: number, end: number) => {
     const v = videoRef.current;
     if (!v) return;
+    if (Math.abs(v.currentTime - start) > 0.01) previewSeekRef.current = true;
     v.currentTime = start;
     stopAtRef.current = end;
     void v.play();
@@ -149,8 +156,9 @@ export function AddVideoPage() {
       setResults(out);
     } catch (e) {
       if (!mounted.current) return;
-      const msg = (e as Error).message;
-      setError(msg === 'Đã huỷ.' && jobs.length > 1 ? 'Đã huỷ. Các bài đã làm xong vẫn được giữ (xem ở trang Thống kê, mục Từng bài).' : msg);
+      const partial = (e as { partial?: SegmentResult[] }).partial;
+      if (partial && partial.some((r) => r.lessonId)) { setCancelledAt(true); setResults(partial); return; }
+      setError((e as Error).message);
     } finally {
       ctrl.signal.removeEventListener('abort', stopSpeech);
       if (mounted.current) { setRunning(false); setStage(null); }
@@ -162,7 +170,10 @@ export function AddVideoPage() {
     return (
       <div className="card stack">
         <h1>Đã tạo {ok.length} bài</h1>
-        <p className="muted">Mỗi bài đang là nháp. Mẹ mở từng bài để xem lại các câu, đặt tên vai rồi bấm <b>Lưu bài</b> thì bé mới thấy.</p>
+        {cancelledAt && <Banner kind="warn">Đã huỷ. Các bài dưới đây đã làm xong và được giữ lại; các đoạn còn lại chưa tạo.
+          Muốn tạo tiếp thì thêm lại video và đánh dấu "Bỏ đoạn này" cho các đoạn đã có.</Banner>}
+        <p className="muted">Mỗi bài đang là nháp. Mẹ mở từng bài để xem lại các câu, đặt tên vai rồi bấm <b>Lưu bài</b> thì bé mới thấy.
+          Các bài này cũng nằm ở trang Thống kê, mục <b>Từng bài</b> (nút Sửa).</p>
         <ul className="result-list">
           {results.map((r, i) => (
             <li key={i} className="row gap">
@@ -173,7 +184,7 @@ export function AddVideoPage() {
           ))}
         </ul>
         <div className="row gap">
-          <button className="btn" onClick={() => { setResults(null); setFile(null); setUrl(null); setDuration(0); }}>Thêm video khác</button>
+          <button className="btn" onClick={() => { setResults(null); setCancelledAt(false); setFile(null); setUrl(null); setDuration(0); }}>Thêm video khác</button>
           <Link className="btn" to="/me">Về trang Thống kê</Link>
         </div>
       </div>
@@ -208,6 +219,10 @@ export function AddVideoPage() {
               const v = e.currentTarget;
               setCurrent(v.currentTime);
               if (stopAtRef.current !== null && v.currentTime >= stopAtRef.current) { v.pause(); stopAtRef.current = null; }
+            }}
+            onSeeking={() => {
+              // Mẹ tự tua chỗ khác (thanh của video, phím mũi tên…) thì thôi dừng ở cuối đoạn đang nghe thử.
+              if (previewSeekRef.current) previewSeekRef.current = false; else stopAtRef.current = null;
             }}
             onSeeked={(e) => setCurrent(e.currentTarget.currentTime)}
             onError={() => setError('Trình duyệt không phát được file này. Hãy tải lại video dạng mp4.')} />

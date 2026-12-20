@@ -32,7 +32,7 @@ export function CutTimeline({ duration, current, state, selected, onSeek, onHove
     const t = timeAt(e.clientX);
     setHover(t);
     onHover(t);
-    if (dragging.current !== null) onMoveCut(dragging.current, t);
+    if (dragging.current !== null && (e.buttons & 1)) onMoveCut(dragging.current, t);
   };
   const leave = () => { setHover(null); onHover(null); };
 
@@ -41,9 +41,11 @@ export function CutTimeline({ duration, current, state, selected, onSeek, onHove
       <div ref={bar} className="cut-timeline" data-testid="cut-timeline" role="group" aria-label="Thanh cắt video"
         onPointerMove={move} onPointerLeave={leave}
         onPointerDown={(e) => { if (e.button === 0) { onSelectCut(null); onSeek(timeAt(e.clientX)); } }}
-        onPointerUp={() => { dragging.current = null; }}>
+        onPointerUp={() => { dragging.current = null; }}
+        onPointerCancel={() => { dragging.current = null; }}
+        onLostPointerCapture={() => { dragging.current = null; }}>
         {state.segs.map((m, i) => (
-          <div key={i} className={`cut-seg${m.skipped ? ' skipped' : ''}`}
+          <div key={i} className={`cut-seg${m.skipped ? ' skipped' : ''}${i === state.segs.length - 1 ? ' last' : ''}`}
             style={{ left: pct(bounds[i]), width: pct(bounds[i + 1] - bounds[i]) }}>
             <span className="cut-seg-num">{m.skipped ? '✕' : i + 1}</span>
           </div>
@@ -59,6 +61,7 @@ export function CutTimeline({ duration, current, state, selected, onSeek, onHove
             title={`Vạch cắt ở ${formatTime(c, true)}. Kéo để chỉnh, bấm rồi nhấn Delete để xoá.`}
             onPointerDown={(e) => {
               e.stopPropagation();
+              if (e.button !== 0) return;
               onSelectCut(i);
               dragging.current = i;
               bar.current?.setPointerCapture(e.pointerId);

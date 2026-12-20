@@ -65,12 +65,19 @@ test('cắt bằng chuột + phím S, kéo/xoá vạch, đặt tên, bỏ đoạ
   await cutAt(page, 2);
   await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(3);
   // Gõ chữ s trong ô tên không cắt thêm.
-  await page.getByLabel('Tên đoạn 2').fill('Pets');
-  await page.getByLabel('Tên đoạn 3').fill('School');
+  await page.getByLabel('Tên đoạn 2').pressSequentially('Pets');
+  await page.getByLabel('Tên đoạn 3').pressSequentially('School');
   await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(3);
   // Thêm một vạch rồi xoá bằng Delete.
   await cutAt(page, 15);
   await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(4);
+  await page.getByTestId('cut-2').click();
+  // Chọn vạch rồi cắt thêm chỗ khác: Delete không được xoá nhầm vạch mới.
+  await cutAt(page, 18);
+  await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(5);
+  await page.keyboard.press('Delete');
+  await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(5);
+  await page.getByTestId('cut-3').getByRole('button').click();
   await page.getByTestId('cut-2').click();
   await page.keyboard.press('Delete');
   await expect(page.getByLabel(/Tên đoạn/)).toHaveCount(3);
@@ -104,4 +111,39 @@ test('rời trang khi đang tách lời → huỷ, không tự nhảy sang trang
   await expect(page).toHaveURL(/#\/me$/);
   expect(await readDb<any[]>(page, 'lessons')).toEqual([]);
   expect(await readDb<any[]>(page, 'videos')).toEqual([]);
+});
+
+test('đang nghe thử một đoạn mà tua chỗ khác bằng thanh của video → video không tự dừng', async ({ page }) => {
+  await mockSpeech(page, { phrases });
+  await completeSetup(page);
+  await page.goto('/#/me/them-bai');
+  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  await page.getByTestId('cut-timeline').waitFor();
+  await cutAt(page, 5);
+  await page.getByRole('button', { name: /Nghe thử/ }).first().click();
+  await page.waitForTimeout(500);
+  await page.evaluate(async () => {
+    const v = document.querySelector('video.preview-video') as HTMLVideoElement;
+    await new Promise<void>((r) => { v.addEventListener('seeked', () => r(), { once: true }); v.currentTime = 10; });
+  });
+  await page.waitForTimeout(800);
+  const [paused, t] = await page.evaluate(() => { const v = document.querySelector('video.preview-video') as HTMLVideoElement; return [v.paused, v.currentTime]; });
+  expect(paused).toBe(false);
+  expect(t).toBeGreaterThan(10);
+});
+
+test('huỷ khi đang làm bài thứ hai → hiện bài đã xong, không phải tạo lại', async ({ page }) => {
+  await mockSpeech(page, { phrases, delayMs: 1500 });
+  await completeSetup(page);
+  await page.goto('/#/me/them-bai');
+  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  await page.getByTestId('cut-timeline').waitFor();
+  await cutAt(page, 10);
+  await page.getByRole('button', { name: 'Tạo 2 bài' }).click();
+  await expect(page.getByText('Đang làm bài 2/2')).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'Huỷ' }).click();
+  await expect(page.getByText('Đã huỷ')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Mở để kiểm tra/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Tạo 2 bài/ })).toHaveCount(0);
+  expect(await readDb<any[]>(page, 'lessons')).toHaveLength(1);
 });

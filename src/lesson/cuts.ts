@@ -32,8 +32,12 @@ export function moveCut(s: CutState, i: number, t: number, duration: number): Cu
   return { ...s, cuts };
 }
 
+/** Xoá vạch i: gộp đoạn i và i+1. Tên lấy đoạn trái (trái chưa đặt thì lấy phải); chỉ bỏ khi cả hai đều bỏ. */
 export function removeCut(s: CutState, i: number): CutState {
-  return { cuts: s.cuts.filter((_, k) => k !== i), segs: s.segs.filter((_, k) => k !== i + 1) };
+  const left = s.segs[i];
+  const right = s.segs[i + 1];
+  const merged: SegMeta = { name: left.name?.trim() ? left.name : right.name, skipped: left.skipped && right.skipped };
+  return { cuts: s.cuts.filter((_, k) => k !== i), segs: [...s.segs.slice(0, i), merged, ...s.segs.slice(i + 2)] };
 }
 
 export function setSegMeta(s: CutState, i: number, p: Partial<SegMeta>): CutState {

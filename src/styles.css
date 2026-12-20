@@ -218,7 +218,8 @@ label.row > input[type='checkbox'] { flex: none; }
 .cut-timeline { position: relative; height: 56px; border-radius: 10px; background: #efe7dc; cursor: pointer; touch-action: none; overflow: visible; }
 .cut-seg { position: absolute; top: 0; bottom: 0; background: #ffe2cc; border-right: 1px solid #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .cut-seg:first-child { border-radius: 10px 0 0 10px; }
-.cut-seg:last-of-type { border-radius: 0 10px 10px 0; }
+.cut-seg.last { border-radius: 0 10px 10px 0; border-right: none; }
+.cut-seg:first-child.last { border-radius: 10px; }
 .cut-seg.skipped { background: repeating-linear-gradient(45deg, #e9e3da, #e9e3da 6px, #f5f1ea 6px, #f5f1ea 12px); color: #a59b8c; }
 .cut-seg-num { font-weight: 700; font-size: 0.95rem; }
 .cut-playhead { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #e5484d; transform: translateX(-1px); pointer-events: none; }

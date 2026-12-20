@@ -145,12 +145,32 @@ describe('importSegments: nhiều bài từ một video', () => {
     expect((await listLessons()).map((l) => l.title).sort()).toEqual(['Food', 'Pets']);
   });
 
-  it('huỷ sau bài đầu → báo đã huỷ, giữ bài đã xong và video', async () => {
+  it('huỷ sau bài đầu → báo đã huỷ kèm bài đã xong; giữ bài đó và video', async () => {
     window.__speechServiceOverride = createMockSpeech({ phrases });
     const ctrl = new AbortController();
-    await expect(importSegments(file(), jobs, (i, st) => { if (i === 0 && st === 'done') ctrl.abort(); }, ctrl.signal, deps))
-      .rejects.toThrow('Đã huỷ.');
-    expect((await listLessons()).map((l) => l.title)).toEqual(['Pets']);
+    const err = await importSegments(file(), jobs, (i, st) => { if (i === 0 && st === 'done') ctrl.abort(); }, ctrl.signal, deps)
+      .then(() => null, (e) => e);
+    expect(err?.message).toBe('Đã huỷ.');
+    const lessons = await listLessons();
+    expect(lessons.map((l) => l.title)).toEqual(['Pets']);
+    expect(err.partial).toEqual([{ title: 'Pets', lessonId: lessons[0].id, error: null }]);
     expect(await listVideoIds()).toHaveLength(1);
+  });
+
+  it('đọc tiếng cả file một lần cho mọi đoạn, mỗi bài lấy đúng phần của mình', async () => {
+    window.__speechServiceOverride = createMockSpeech({ phrases });
+    let calls = 0;
+    const decodeAll = async () => { calls++; return new Float32Array(40 * 16000); };
+    const r = await importSegments(file(), jobs, () => {}, new AbortController().signal, { captureCover: noCover, decodeAll });
+    expect(calls).toBe(1);
+    expect(r.every((x) => x.lessonId)).toBe(true);
+  });
+
+  it('đọc tiếng lỗi → mọi đoạn báo lỗi đọc tiếng, không treo', async () => {
+    window.__speechServiceOverride = createMockSpeech({ phrases });
+    const decodeAll = async () => { throw new DOMException('bad', 'EncodingError'); };
+    const r = await importSegments(file(), jobs.slice(0, 2), () => {}, new AbortController().signal, { captureCover: noCover, decodeAll });
+    expect(r.map((x) => x.error)).toEqual([expect.stringMatching(/Không đọc được tiếng/), expect.stringMatching(/Không đọc được tiếng/)]);
+    await dbIsEmpty();
   });
 });

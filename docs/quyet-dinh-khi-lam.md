@@ -106,3 +106,16 @@ Không còn.
 - Bé bấm "← Thư viện" khi micro đang ghi → micro vẫn bật thêm tới 30 giây và lưu một lượt nói bé không định nói. Nay rời trang là tắt micro ngay, bỏ lượt đó.
 - Bé bấm sang câu khác khi đang chấm → lượt đã lưu nhưng chấm tròn tiến độ không đổi màu cho tới khi tải lại trang. Nay tính ngay.
 - Rời bài khi video còn đang nạp → video bị giữ trong bộ nhớ. Nay được trả lại.
+
+## Cắt một video thành nhiều bài (đã duyệt lại)
+
+- Huỷ giữa chừng khi tạo nhiều bài: hiện ngay danh sách bài đã xong (không quay lại màn cắt), để mẹ không bấm tạo lại rồi bị trùng bài.
+- Đọc tiếng cả file một lần cho mọi đoạn (không giải mã lại file lớn cho mỗi đoạn).
+- Đang nghe thử một đoạn mà mẹ tự tua chỗ khác thì video không tự dừng nữa.
+- Thêm vạch mới thì bỏ chọn vạch cũ (Delete không xoá nhầm); giữ phím S không tạo hàng loạt vạch; kéo vạch không bị kẹt khi chuyển cửa sổ.
+- Xoá vạch: đoạn gộp lấy tên đoạn trái (trái chưa đặt thì lấy phải), chỉ bị bỏ khi cả hai đều bị bỏ.
+
+Lỗi nhỏ còn để lại:
+- Video rất dài (60 phút) trên thanh rộng ~900 điểm ảnh: mỗi điểm ảnh ≈ 4 giây, cắt bằng chuột khó chính xác; dùng cách phát video tới chỗ cần rồi bấm "Cắt tại đây".
+- Bấm "Mở để kiểm tra" rồi quay lại thì màn danh sách bài vừa tạo không còn (các bài vẫn ở Thống kê → Từng bài).
+- Video ngắn hơn 3 giây mà không cắt: lời báo vẫn nhắc "xoá bớt vạch cắt".
