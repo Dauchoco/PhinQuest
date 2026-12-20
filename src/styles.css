@@ -214,7 +214,7 @@ label.row { flex-wrap: nowrap; }
 label.row > input[type='checkbox'] { flex: none; }
 
 /* Thanh cắt video (trang Thêm bài) */
-.cut-timeline-wrap { display: flex; flex-direction: column; gap: 4px; user-select: none; }
+.cut-timeline-wrap { display: flex; flex-direction: column; gap: 4px; margin-top: 34px; user-select: none; }
 .cut-timeline { position: relative; height: 56px; border-radius: 10px; background: #efe7dc; cursor: pointer; touch-action: none; overflow: visible; }
 .cut-seg { position: absolute; top: 0; bottom: 0; background: #ffe2cc; border-right: 1px solid #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .cut-seg:first-child { border-radius: 10px 0 0 10px; }

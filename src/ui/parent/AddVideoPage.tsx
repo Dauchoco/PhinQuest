@@ -217,8 +217,8 @@ export function AddVideoPage() {
               <div className="row gap">
                 <button className="btn btn-primary" onClick={cutHere}>✂ Cắt tại đây (S)</button>
                 <span className="muted small">
-                  Muốn tách thành nhiều bài: đưa chuột lên thanh dưới đến chỗ chuyển chủ đề rồi nhấn phím <b>S</b>
-                  (hoặc phát video đến đó rồi bấm nút). Kéo vạch để chỉnh, bấm vạch rồi nhấn <b>Delete</b> để xoá.
+                  Muốn tách thành nhiều bài: đưa chuột lên thanh dưới đến chỗ chuyển chủ đề rồi nhấn phím <b>S</b>{' '}
+                  (hoặc phát video đến đó rồi bấm nút). Kéo vạch để chỉnh, bấm vạch rồi nhấn <b>Delete</b> để xoá.{' '}
                   Phím ← → lùi/tiến 1 giây, phím cách để phát/dừng.
                 </span>
               </div>

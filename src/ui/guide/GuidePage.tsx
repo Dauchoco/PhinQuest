@@ -96,11 +96,17 @@ export function GuidePage() {
         <Section id="them-bai" n={4} title="Thêm bài đầu tiên">
           <ol>
             <li>Vào <b>Chỗ của mẹ → Thêm bài</b>, kéo file video vào ô (hoặc bấm để chọn file).</li>
-            <li>Chọn đoạn cần học: <b>Từ</b> phút nào <b>Đến</b> phút nào (tối đa 15 phút mỗi bài). Có thể tua video rồi bấm <b>Đặt tại đây</b>.</li>
-            <li>Bấm <b>Bắt đầu tách lời</b> và chờ chữ "Máy đang nghe video…" chạy xong. Thường mất khoảng bằng độ dài đoạn đã chọn (đoạn 5 phút ≈ vài phút), máy yếu lâu hơn. Đừng đóng tab trong lúc chờ.</li>
+            <li>Dưới video có <b>thanh cắt</b>. Không cắt gì thì cả video thành một bài.
+              Muốn tách thành nhiều bài (mỗi chủ đề một bài) hoặc bỏ phần mở đầu/kết thúc: đưa chuột lên thanh đến chỗ cần cắt rồi nhấn phím <b>S</b>
+              (hoặc phát video đến đó rồi bấm <b>✂ Cắt tại đây</b>). Kéo vạch để chỉnh; bấm vạch rồi nhấn <b>Delete</b> (hoặc bấm dấu ×) để xoá vạch.
+              Phím ← → lùi/tiến 1 giây, phím cách để phát/dừng.</li>
+            <li>Bên dưới thanh là danh sách các đoạn: đặt tên cho từng đoạn (tên bài), bấm <b>▶ Nghe thử</b> để nghe lại,
+              đánh dấu <b>Bỏ đoạn này</b> cho phần không cần học. Mỗi đoạn dài tối đa 15 phút.</li>
+            <li>Bấm <b>Tạo bài</b> (hoặc <b>Tạo 3 bài</b>…) và chờ chữ "Máy đang nghe video…" chạy xong cho từng đoạn. Thường mất khoảng bằng độ dài đoạn (đoạn 5 phút ≈ vài phút), máy yếu lâu hơn. Đừng đóng tab trong lúc chờ.</li>
           </ol>
-          <Shot name="them-bai.png" alt="Màn hình thêm bài: chọn file và chọn đoạn" />
-          <p>Xong, màn hình <b>sửa bài</b> mở ra. Ở đây mẹ có thể:</p>
+          <Shot name="them-bai.png" alt="Màn hình thêm bài: thanh cắt và danh sách đoạn" />
+          <p>Tạo nhiều bài một lần thì xong sẽ hiện danh sách các bài vừa tạo; mẹ bấm <b>Mở để kiểm tra</b> từng bài.
+            Video chỉ lưu một lần cho tất cả các bài. Tạo một bài thì màn hình <b>sửa bài</b> mở ra ngay. Ở màn hình sửa bài mẹ có thể:</p>
           <ul>
             <li>Sửa chữ của câu, đổi người nói (A/B), đặt tên vai (ví dụ Tom, Lily). Máy đoán ai nói câu nào dựa vào giọng cao hay trầm;
               hai giọng gần giống nhau (ví dụ hai bạn nữ) có thể đoán nhầm, mẹ xem lại cột A/B trước khi lưu.</li>
