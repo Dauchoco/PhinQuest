@@ -149,6 +149,16 @@ describe('quickSummary', () => {
     expect(q.hardest).toEqual({ sentence: s2, best, tries: 3, kid: kidRec });
   });
 
+  it('câu khó nhất chỉ lấy câu chưa đạt mốc', () => {
+    const list = [
+      att({ sentenceId: 's1', components: sc(90) }), att({ sentenceId: 's1', components: sc(95) }),
+      att({ sentenceId: 's2', components: sc(98) }), att({ sentenceId: 's2', components: sc(98) }),
+    ];
+    expect(quickSummary(list, [s1, s2], PRESETS.beginner, 'week', WED).hardest).toBeNull();
+    const low = [...list, att({ sentenceId: 's3', components: sc(30) }), att({ sentenceId: 's3', components: sc(40) })];
+    expect(quickSummary(low, [s1, s2, s3], PRESETS.beginner, 'week', WED).hardest?.sentence.id).toBe('s3');
+  });
+
   it('hoà điểm thì câu nhiều lượt hơn khó hơn', () => {
     const list = [
       att({ sentenceId: 's1', components: sc(50) }), att({ sentenceId: 's1', components: sc(50) }),

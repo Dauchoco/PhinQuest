@@ -101,7 +101,8 @@ export function DashboardPage() {
       </div>
       {notice && <div className="banner banner-info" onClick={() => setNotice('')}>{notice}</div>}
 
-      <QuickSummaryCard q={quick} range={range} formula={f} onPlayNative={playNativeSentence} onPlayKid={playRecording} />
+      {hasAny && <QuickSummaryCard q={quick} range={range} formula={f} onPlayNative={playNativeSentence} onPlayKid={playRecording}
+        hasVideo={(lessonId) => !!data.lessons.find((l) => l.id === lessonId)?.videoId} />}
 
       {!hasAny && (
         <div className="card">
@@ -269,8 +270,8 @@ function LessonDetail({ sentences, attempts, formula, onPlay, onDelete }: {
 const RANGE_LEAD: Record<RangeKey, string> = { week: 'Tuần này', month: 'Tháng này', all: 'Từ trước đến nay' };
 const RANGE_EMPTY: Record<RangeKey, string> = { week: 'Tuần này con chưa luyện.', month: 'Tháng này con chưa luyện.', all: 'Con chưa luyện bài nào.' };
 
-function QuickSummaryCard({ q, range, formula, onPlayNative, onPlayKid }: {
-  q: ReturnType<typeof quickSummary>; range: RangeKey; formula: typeof PRESETS.beginner;
+export function QuickSummaryCard({ q, range, formula, hasVideo, onPlayNative, onPlayKid }: {
+  q: ReturnType<typeof quickSummary>; range: RangeKey; formula: typeof PRESETS.beginner; hasVideo: (lessonId: string) => boolean;
   onPlayNative: (s: Sentence) => void; onPlayKid: (a: Attempt) => void;
 }) {
   return (
@@ -282,7 +283,7 @@ function QuickSummaryCard({ q, range, formula, onPlayNative, onPlayKid }: {
           {q.hardest && (
             <div className="row gap">
               <span>Câu khó nhất: “{q.hardest.sentence.text}” <span className="muted">(tốt nhất {q.hardest.best}%, {q.hardest.tries} lượt)</span></span>
-              <button className="btn btn-small" onClick={() => onPlayNative(q.hardest!.sentence)}>🔈 Giọng mẫu</button>
+              {hasVideo(q.hardest.sentence.lessonId) && <button className="btn btn-small" onClick={() => onPlayNative(q.hardest!.sentence)}>🔈 Giọng mẫu</button>}
               {q.hardest.kid && <button className="btn btn-small" onClick={() => onPlayKid(q.hardest!.kid!)}>🎤 Giọng con</button>}
             </div>
           )}

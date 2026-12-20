@@ -161,7 +161,10 @@ export interface QuickSummary {
   latest: Attempt | null;
 }
 
-/** Tóm tắt ngắn cho mẹ trong một khoảng thời gian. `sentences`: mọi câu còn trong các bài. */
+/**
+ * Tóm tắt ngắn cho mẹ trong một khoảng thời gian. `sentences`: mọi câu còn trong các bài.
+ * Câu khó nhất: câu chưa đạt mốc, có ≥ 2 lượt đã chấm, điểm tốt nhất thấp nhất.
+ */
 export function quickSummary(attempts: Attempt[], sentences: Sentence[], f: ScoreFormula, key: RangeKey, now: number): QuickSummary {
   const { start } = rangeBounds(key, now);
   const cur = attempts.filter((a) => inWindow(a, start, now)).sort((a, b) => a.createdAt - b.createdAt);
@@ -175,6 +178,7 @@ export function quickSummary(attempts: Attempt[], sentences: Sentence[], f: Scor
     const done = list.filter(scored);
     if (done.length < 2) continue;
     const best = Math.max(...done.map((a) => computeScore(a.components, f)));
+    if (isPassed(best, f)) continue; // câu đã đạt thì không còn là câu khó
     if (hardest && (best > hardest.best || (best === hardest.best && done.length <= hardest.tries))) continue;
     const kid = [...list].reverse().find((a) => a.recordingId) ?? null;
     hardest = { sentence: byId.get(id)!, best, tries: done.length, kid };

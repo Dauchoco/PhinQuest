@@ -13,10 +13,9 @@ test('thống kê: thẻ số, biểu đồ, từ hay sai, từng bài; đổi c
   await expect(sum).toContainText('Tuần này con luyện');
   await page.getByRole('button', { name: 'Tất cả' }).click();
   await expect(sum).toContainText('Từ trước đến nay con luyện');
-  await expect(sum).toContainText('Câu khó nhất');
   await expect(sum).toContainText('Lượt gần nhất');
-  await expect(sum.getByRole('button', { name: /Giọng mẫu/ })).toBeVisible();
-  await expect(sum.getByRole('button', { name: /Giọng con/ })).toBeVisible();
+  await expect(sum.getByRole('button', { name: /Nghe/ })).toBeVisible();
+  await expect(sum).not.toContainText('Câu khó nhất'); // mọi câu trong dữ liệu mẫu đều đã đạt
   await expect(page.getByText('Độ chính xác theo ngày')).toBeVisible();
   await expect(page.locator('.recharts-line').first()).toBeVisible();
   await expect(page.getByRole('cell', { name: 'you', exact: true })).toBeVisible();
@@ -33,4 +32,12 @@ test('thống kê: thẻ số, biểu đồ, từ hay sai, từng bài; đổi c
   await page.goto('/#/me');
   await page.getByRole('button', { name: 'Tất cả' }).click();
   await expect(page.locator('.tile-value').first()).not.toHaveText(avgBefore);
+});
+
+test('chưa luyện gì: chỉ một lời nhắc, không có thẻ Tóm tắt', async ({ page }) => {
+  await mockSpeech(page, { phrases: samplePhrases });
+  await completeSetup(page);
+  await page.goto('/#/me');
+  await expect(page.getByText(/chưa luyện bài nào/)).toHaveCount(1);
+  await expect(page.getByTestId('quick-summary')).toHaveCount(0);
 });
