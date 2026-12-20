@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { IDBFactory } from 'fake-indexeddb';
@@ -62,6 +62,58 @@ describe('trang cài đặt bài', () => {
     expect(saved[0].words).toBeNull();
     expect(saved[1].words).not.toBeNull();
     expect(await listAttempts({ lessonId: 'L1' })).toHaveLength(1);
+  });
+
+  it('Ctrl+Z / Ctrl+Y và nút ↶ ↷: xoá câu, gõ chữ (một bước), tên bài', async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    let rows = await screen.findAllByTestId('sentence-row');
+    const undoBtn = screen.getByRole('button', { name: '↶ Hoàn tác' });
+    const redoBtn = screen.getByRole('button', { name: '↷ Làm lại' });
+    expect(undoBtn).toBeDisabled();
+    await user.click(within(rows[2]).getByRole('button', { name: /Xoá câu/ }));
+    expect(screen.getAllByTestId('sentence-row')).toHaveLength(2);
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(screen.getAllByTestId('sentence-row')).toHaveLength(3);
+    await user.keyboard('{Control>}y{/Control}');
+    expect(screen.getAllByTestId('sentence-row')).toHaveLength(2);
+    await user.click(undoBtn);
+    expect(screen.getAllByTestId('sentence-row')).toHaveLength(3);
+
+    rows = screen.getAllByTestId('sentence-row');
+    await user.type(within(rows[0]).getByLabelText(/Lời thoại câu 1/), ' Yes');
+    await user.type(screen.getByLabelText('Tên bài'), '!');
+    await user.type(within(rows[0]).getByLabelText(/Lời thoại câu 1/), '!');
+    (document.activeElement as HTMLElement | null)?.blur();
+    await user.click(undoBtn); // bỏ "!" ở câu 1
+    expect(screen.getByLabelText(/Lời thoại câu 1/)).toHaveValue('Do you have a pet? Yes');
+    await user.click(undoBtn); // bỏ "!" ở tên bài
+    expect(screen.getByLabelText('Tên bài')).toHaveValue('At the zoo');
+    await user.click(undoBtn); // bỏ " Yes" — gõ liền là một bước
+    expect(screen.getByLabelText(/Lời thoại câu 1/)).toHaveValue('Do you have a pet?');
+    expect(redoBtn).not.toBeDisabled();
+
+    await user.click(screen.getAllByRole('button', { name: 'Lưu bài' })[0]);
+    expect(await screen.findByText('Trang thống kê')).toBeInTheDocument();
+    expect((await listSentences('L1')).map((x) => x.text)).toEqual(['Do you have a pet?', 'Yes I do.', 'Cool.']);
+  });
+
+  it('thay video rồi hoàn tác: bài vẫn giữ video mới', async () => {
+    await saveLesson({ ...lesson, videoId: 'V9' }); // video chưa có → hiện ô chọn lại file
+    const user = userEvent.setup();
+    renderEditor();
+    const title = await screen.findByLabelText('Tên bài');
+    await user.type(title, '!');
+    await user.upload(await screen.findByLabelText('Chọn lại file video'), new File(['v2'], 'new.mp4', { type: 'video/mp4' }));
+    await waitFor(() => expect(screen.queryByLabelText('Chọn lại file video')).toBeNull());
+    await user.click(screen.getByRole('button', { name: '↶ Hoàn tác' }));
+    expect(screen.getByLabelText('Tên bài')).toHaveValue('At the zoo');
+    await user.click(screen.getAllByRole('button', { name: 'Lưu bài' })[0]);
+    expect(await screen.findByText('Trang thống kê')).toBeInTheDocument();
+    const saved = await getLesson('L1');
+    expect(saved?.videoFileName).toBe('new.mp4');
+    expect(saved?.videoId).not.toBe('V9');
   });
 
   it('chấm trên máy: nhãn giọng chấm không hứa chấm ngữ điệu', async () => {

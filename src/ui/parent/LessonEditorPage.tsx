@@ -8,14 +8,33 @@ import { deleteSentence, mergeWithPrevious, setSpeaker, setText, setTimes, split
 import { formatTime } from '../../lesson/time';
 import { SegmentPlayer, type SegmentPlayerHandle } from '../common/SegmentPlayer';
 import { Banner } from '../common/Banner';
+import { useHistory, useUndoKeys } from '../common/useHistory';
+import { UndoButtons } from '../common/UndoButtons';
 
 const SPEAKER_CYCLE = ['A', 'B'];
+
+interface EditorState { lesson: Lesson; sentences: Sentence[] }
+
+/** Không đổi gì thì không thành bước hoàn tác. Ảnh bìa là Blob nên so theo tham chiếu. */
+function sameEditor(a: EditorState | null, b: EditorState | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const { coverImage: ca, ...la } = a.lesson;
+  const { coverImage: cb, ...lb } = b.lesson;
+  return ca === cb && JSON.stringify(la) === JSON.stringify(lb) && JSON.stringify(a.sentences) === JSON.stringify(b.sentences);
+}
 
 export function LessonEditorPage() {
   const { lessonId = '' } = useParams();
   const navigate = useNavigate();
-  const [lesson, setLesson] = useState<Lesson | null>(null);
-  const [sentences, setSentences] = useState<Sentence[]>([]);
+  const hist = useHistory<EditorState | null>(null, sameEditor);
+  const lesson = hist.value?.lesson ?? null;
+  const sentences = hist.value?.sentences ?? [];
+  /** Sửa danh sách câu; group: các lần sửa liền nhau cùng nhóm (gõ một ô, kéo ô che) là một bước hoàn tác. */
+  const editSentences = (f: (ss: Sentence[]) => Sentence[], group?: string) =>
+    hist.set((st) => st && { ...st, sentences: f(st.sentences) }, group);
+  const patch = (p: Partial<Lesson> | ((l: Lesson) => Partial<Lesson>), group?: string) =>
+    hist.set((st) => st && { ...st, lesson: { ...st.lesson, ...(typeof p === 'function' ? p(st.lesson) : p) } }, group);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [missing, setMissing] = useState(false);
   const [splitting, setSplitting] = useState<string | null>(null);
@@ -24,6 +43,7 @@ export function LessonEditorPage() {
   const { settings } = useSettings();
   const azure = !!settings && settings.engine === 'azure' && !!settings.azureKey;
   const [saving, setSaving] = useState(false);
+  useUndoKeys(hist.undo, hist.redo, !!lesson && !saving);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const player = useRef<SegmentPlayerHandle>(null);
 
@@ -32,8 +52,7 @@ export function LessonEditorPage() {
     void (async () => {
       const l = await getLesson(lessonId);
       if (!l) { setNotFound(true); return; }
-      setLesson(l);
-      setSentences(await listSentences(lessonId));
+      hist.reset({ lesson: l, sentences: await listSentences(lessonId) });
       const v = l.videoId ? await getVideo(l.videoId) : undefined;
       if (v) { url = URL.createObjectURL(v.blob); setVideoUrl(url); } else setMissing(true);
     })();
@@ -55,7 +74,6 @@ export function LessonEditorPage() {
   if (notFound) return <div className="card"><p>Không tìm thấy bài này.</p></div>;
   if (!lesson) return null;
 
-  const patch = (p: Partial<Lesson>) => setLesson({ ...lesson, ...p });
   const nextSpeaker = (cur: string) => {
     const cycle = speakers.length > 2 ? speakers : SPEAKER_CYCLE;
     return cycle[(cycle.indexOf(cur) + 1) % cycle.length];
@@ -77,7 +95,8 @@ export function LessonEditorPage() {
     setVideoError(null);
     try {
       const next = await replaceLessonVideo(lesson, f);
-      setLesson(next);
+      // Video đã lưu ngay, không hoàn tác được: mọi bước cũ cũng mang video mới.
+      hist.mapAll((st) => st && { ...st, lesson: { ...st.lesson, videoId: next.videoId, videoFileName: next.videoFileName, updatedAt: next.updatedAt } });
       setVideoUrl(URL.createObjectURL(f));
       setMissing(false);
     } catch (e) {
@@ -92,20 +111,22 @@ export function LessonEditorPage() {
           <h1 style={{ margin: 0 }}>Cài đặt bài</h1>
           {lesson.status === 'draft' && <span className="badge">Chưa lưu — bé chưa thấy bài này</span>}
           <span className="spacer" />
+          <UndoButtons canUndo={hist.canUndo} canRedo={hist.canRedo} onUndo={hist.undo} onRedo={hist.redo} />
           <button className="btn btn-primary btn-big" onClick={save} disabled={saving || sentences.length === 0}>Lưu bài</button>
         </div>
         <div className="editor-top">
           <div className="stack">
             <div className="field">
               <label htmlFor="lesson-title">Tên bài</label>
-              <input id="lesson-title" value={lesson.title} onChange={(e) => patch({ title: e.target.value })} />
+              <input id="lesson-title" value={lesson.title} onFocus={hist.breakGroup} onChange={(e) => patch({ title: e.target.value }, 'title')} />
             </div>
             <div className="row">
               {speakers.map((sp) => (
                 <div className="field" key={sp}>
                   <label htmlFor={`speaker-${sp}`}>Tên vai {sp}</label>
                   <input id={`speaker-${sp}`} aria-label={`Tên vai ${sp}`} value={lesson.speakerNames[sp] ?? sp} style={{ width: 160 }}
-                    onChange={(e) => patch({ speakerNames: { ...lesson.speakerNames, [sp]: e.target.value } })} />
+                    onFocus={hist.breakGroup}
+                    onChange={(e) => { const v = e.target.value; patch((l) => ({ speakerNames: { ...l.speakerNames, [sp]: v } }), `speaker-${sp}`); }} />
                 </div>
               ))}
             </div>
@@ -138,7 +159,7 @@ export function LessonEditorPage() {
             {videoUrl && (
               <SegmentPlayer ref={player} src={videoUrl} cover={lesson.subtitleCover} editableCover showControls
                 range={{ start: lesson.rangeStartSec, end: lesson.rangeEndSec }}
-                onCoverChange={(c) => patch({ subtitleCover: c })} />
+                onCoverDragStart={hist.breakGroup} onCoverChange={(c) => patch({ subtitleCover: c }, 'cover')} />
             )}
             <label className="row">
               <input type="checkbox" checked={lesson.subtitleCover.enabled}
@@ -156,30 +177,31 @@ export function LessonEditorPage() {
           <div key={s.id} className="sentence-row" data-testid="sentence-row">
             <span className="num">{i + 1}</span>
             <button className={`speaker-chip sp-${s.speaker}`} aria-label={`Người nói câu ${i + 1}: ${s.speaker}`}
-              onClick={() => setSentences(setSpeaker(sentences, s.id, nextSpeaker(s.speaker)))}>
+              onClick={() => editSentences((ss) => setSpeaker(ss, s.id, nextSpeaker(s.speaker)))}>
               {lesson.speakerNames[s.speaker] || s.speaker}
             </button>
             <div className="times">
               <TimeEdit label="Đầu" value={s.startSec}
-                onChange={(v) => setSentences(setTimes(sentences, s.id, v, s.endSec))} onHere={() => setSentences(setTimes(sentences, s.id, now(), s.endSec))} />
+                onChange={(v) => editSentences((ss) => setTimes(ss, s.id, v, s.endSec))} onHere={() => editSentences((ss) => setTimes(ss, s.id, now(), s.endSec))} />
               <TimeEdit label="Cuối" value={s.endSec}
-                onChange={(v) => setSentences(setTimes(sentences, s.id, s.startSec, v))} onHere={() => setSentences(setTimes(sentences, s.id, s.startSec, now()))} />
+                onChange={(v) => editSentences((ss) => setTimes(ss, s.id, s.startSec, v))} onHere={() => editSentences((ss) => setTimes(ss, s.id, s.startSec, now()))} />
             </div>
             <input className="sentence-text" aria-label={`Lời thoại câu ${i + 1}`} value={s.text}
-              onChange={(e) => setSentences(setText(sentences, s.id, e.target.value))} />
+              onFocus={hist.breakGroup}
+              onChange={(e) => { const v = e.target.value; editSentences((ss) => setText(ss, s.id, v), `text-${s.id}`); }} />
             <div className="row actions">
               <button className="btn-icon" aria-label={`Nghe thử câu ${i + 1}`} onClick={() => player.current?.playSegment(s.startSec, s.endSec)}>▶</button>
               <button className="btn-icon" aria-label={`Tách câu ${i + 1}`} onClick={() => setSplitting(splitting === s.id ? null : s.id)}>✂</button>
               <button className="btn-icon" aria-label={`Gộp câu ${i + 1} với câu trên`} disabled={i === 0}
-                onClick={() => setSentences(mergeWithPrevious(sentences, s.id))}>⤒</button>
-              <button className="btn-icon" aria-label={`Xoá câu ${i + 1}`} onClick={() => setSentences(deleteSentence(sentences, s.id))}>🗑</button>
+                onClick={() => editSentences((ss) => mergeWithPrevious(ss, s.id))}>⤒</button>
+              <button className="btn-icon" aria-label={`Xoá câu ${i + 1}`} onClick={() => editSentences((ss) => deleteSentence(ss, s.id))}>🗑</button>
             </div>
             {splitting === s.id && (
               <div className="split-picker">
                 <span className="small muted">Bấm vào từ sẽ bắt đầu câu mới:</span>
                 {s.text.trim().split(/\s+/).map((w, wi) => wi === 0 ? <span key={wi} className="word-static">{w}</span> : (
                   <button key={wi} className="word-btn" aria-label={`Tách trước "${w}"`}
-                    onClick={() => { setSentences(splitSentence(sentences, s.id, wi)); setSplitting(null); }}>{w}</button>
+                    onClick={() => { editSentences((ss) => splitSentence(ss, s.id, wi)); setSplitting(null); }}>{w}</button>
                 ))}
               </div>
             )}

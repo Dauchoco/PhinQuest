@@ -43,3 +43,38 @@ test('nghe thử câu 1 dừng đúng cuối câu', async ({ page }) => {
   expect(t).toBeGreaterThan(3.8 - 0.15);
   expect(t).toBeLessThan(3.8 + 0.15);
 });
+
+test('kéo ô che hai lần: mỗi lần kéo là một bước Ctrl+Z', async ({ page }) => {
+  await mockSpeech(page, { phrases: samplePhrases });
+  await completeSetup(page);
+  await importLesson(page, '0:02', '0:12', false);
+  await page.getByLabel(/Che phụ đề/).check();
+  const box = page.getByTestId('subtitle-cover');
+  await expect(box).toBeVisible();
+  const relY = async () => {
+    const w = (await page.locator('.player-wrap').boundingBox())!;
+    const b = (await box.boundingBox())!;
+    return Math.round(((b.y - w.y) / w.height) * 100) / 100;
+  };
+  await expect.poll(relY).toBe(0.8);
+  const dragUp = async (frac: number) => {
+    const w = (await page.locator('.player-wrap').boundingBox())!;
+    const b = (await box.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - w.height * frac, { steps: 5 });
+    await page.mouse.up();
+  };
+  await dragUp(0.2);
+  await expect.poll(relY).toBe(0.6);
+  await dragUp(0.2);
+  await expect.poll(relY).toBe(0.4);
+  await page.keyboard.press('Control+z');
+  await expect.poll(relY).toBe(0.6);
+  await page.keyboard.press('Control+z');
+  await expect.poll(relY).toBe(0.8);
+  await page.keyboard.press('Control+z'); // bật "Che phụ đề" cũng là một bước
+  await expect(box).toBeHidden();
+  await page.keyboard.press('Control+y');
+  await expect(box).toBeVisible();
+});

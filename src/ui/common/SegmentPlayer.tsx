@@ -18,6 +18,8 @@ interface Props {
   cover: SubtitleCover;
   editableCover?: boolean;
   onCoverChange?: (c: SubtitleCover) => void;
+  /** Bắt đầu kéo / đổi cỡ ô che: cả lần kéo là một bước hoàn tác. */
+  onCoverDragStart?: () => void;
   showControls?: boolean;
   /** Giới hạn thanh tua trong đoạn của bài. */
   range?: { start: number; end: number };
@@ -30,7 +32,7 @@ type VideoWithFrameCb = HTMLVideoElement & {
 };
 
 export const SegmentPlayer = forwardRef<SegmentPlayerHandle, Props>(function SegmentPlayer(
-  { src, cover, editableCover, onCoverChange, showControls, range, className }, ref,
+  { src, cover, editableCover, onCoverChange, onCoverDragStart, showControls, range, className }, ref,
 ) {
   const videoRef = useRef<VideoWithFrameCb>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -88,6 +90,7 @@ export const SegmentPlayer = forwardRef<SegmentPlayerHandle, Props>(function Seg
     e.stopPropagation();
     const rect = wrapRef.current.getBoundingClientRect();
     const start = { x: e.clientX, y: e.clientY, c: cover };
+    onCoverDragStart?.();
     const onMove = (ev: PointerEvent) => {
       const dx = (ev.clientX - start.x) / rect.width;
       const dy = (ev.clientY - start.y) / rect.height;
