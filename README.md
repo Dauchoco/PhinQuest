@@ -1,4 +1,4 @@
-# Luyện nói tiếng Anh
+# PhinQuest — Luyện nói tiếng Anh
 
 Trang web giúp bé 6–7 tuổi luyện nói tiếng Anh theo video hội thoại của hai người bản xứ.
 Phụ huynh thêm video, máy tự tách từng câu và đoán người nói; bé nghe rồi nói lại và được chấm phát âm;
