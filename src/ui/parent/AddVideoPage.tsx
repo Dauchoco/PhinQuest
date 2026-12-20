@@ -3,11 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { importVideo, validateImport, type ImportStage } from '../../lesson/importVideo';
 import { formatTime, parseTime } from '../../lesson/time';
 import { Banner } from '../common/Banner';
+import { ModelProgress } from '../setup/ModelDownload';
+import { getSpeechService, SpeechError, speechErrorMessage, type LoadProgress } from '../../azure/speechService';
 
-const STAGES: { id: ImportStage; label: string }[] = [
+type Stage = 'model' | ImportStage;
+
+const STAGES: { id: Stage; label: string }[] = [
+  { id: 'model', label: 'Chuẩn bị bộ nghe giọng nói (lần đầu phải tải về, khoảng 80 MB)' },
   { id: 'saving', label: 'Đang lưu video vào trình duyệt' },
   { id: 'extracting', label: 'Đang chuẩn bị âm thanh' },
-  { id: 'transcribing', label: 'Đang nghe lời thoại (Azure)' },
+  { id: 'transcribing', label: 'Máy đang nghe video…' },
 ];
 
 export function AddVideoPage() {
@@ -16,7 +21,8 @@ export function AddVideoPage() {
   const [duration, setDuration] = useState(0);
   const [fromText, setFromText] = useState('0:00');
   const [toText, setToText] = useState('0:00');
-  const [stage, setStage] = useState<ImportStage | null>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [modelProgress, setModelProgress] = useState<LoadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -53,6 +59,14 @@ export function AddVideoPage() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
+      setModelProgress(null);
+      setStage('model');
+      try {
+        await getSpeechService().prepare?.(setModelProgress);
+      } catch (e) {
+        throw new Error(speechErrorMessage(e instanceof SpeechError ? e : new SpeechError('model', String(e))));
+      }
+      if (ctrl.signal.aborted) throw new Error('Đã huỷ.');
       const id = await importVideo(file, from, to, setStage, ctrl.signal);
       navigate(`/me/bai/${id}`);
     } catch (e) {
@@ -127,7 +141,9 @@ export function AddVideoPage() {
               return <li key={s.id} className={mine < idx ? 'done' : mine === idx ? 'current' : ''}>{mine < idx ? '✔ ' : mine === idx ? '⏳ ' : ''}{s.label}</li>;
             })}
           </ol>
-          <div className="progress-indeterminate"><span /></div>
+          {stage === 'model' && modelProgress
+            ? <ModelProgress progress={modelProgress} />
+            : <div className="progress-indeterminate"><span /></div>}
           <p className="muted small">Có thể mất vài phút. Đừng đóng trang này.</p>
           <button className="btn" onClick={() => abortRef.current?.abort()}>Huỷ</button>
         </div>

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { KeyForm } from './KeyForm';
+import { ModelDownload } from './ModelDownload';
 import { Banner } from '../common/Banner';
 import { micErrorMessage } from '../../audio/micErrors';
 import { useSettings } from '../settingsContext';
 
-type Step = 'welcome' | 'key' | 'mic' | 'storage';
+type Step = 'welcome' | 'model' | 'mic' | 'storage';
 
 async function recordSeconds(seconds: number): Promise<Blob> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -66,15 +66,14 @@ export function SetupPage() {
             <h1>Chào mừng đến trang luyện nói tiếng Anh!</h1>
             <p>Mẹ đưa video hội thoại vào, máy tự tách từng câu. Bé nghe, nói lại và được chấm điểm. Mọi dữ liệu nằm
               ngay trong trình duyệt trên máy này.</p>
-            <p>Thiết lập lần đầu gồm 3 bước: dán khoá Azure, thử micro, cho phép lưu dữ liệu.</p>
-            <button className="btn btn-primary btn-big" onClick={() => setStep('key')}>Bắt đầu</button>
+            <p>Thiết lập lần đầu gồm 3 bước: tải bộ nghe giọng nói, thử micro, cho phép lưu dữ liệu.</p>
+            <button className="btn btn-primary btn-big" onClick={() => setStep('model')}>Bắt đầu</button>
           </>
         )}
-        {step === 'key' && (
+        {step === 'model' && (
           <>
-            <h2>Bước 1/3: Khoá Azure</h2>
-            <p>Khoá giúp máy tách lời từ video và chấm phát âm. Làm theo hướng dẫn để tạo khoá miễn phí.</p>
-            <KeyForm onSaved={() => setTimeout(() => setStep('mic'), 600)} />
+            <h2>Bước 1/3: Tải bộ nghe giọng nói</h2>
+            <ModelDownload onReady={() => setTimeout(() => setStep('mic'), 900)} />
           </>
         )}
         {step === 'mic' && (

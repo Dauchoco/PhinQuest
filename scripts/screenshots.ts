@@ -13,10 +13,9 @@ test('chụp ảnh cho hướng dẫn', async ({ page }) => {
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
-  await page.getByLabel(/Khoá Azure/).fill('••••••••••••••••••••••••••');
-  await page.getByRole('button', { name: 'Kiểm tra khoá' }).click();
-  await expect(page.getByText('Khoá dùng được')).toBeVisible();
-  await shot(page, 'thiet-lap-khoa.png');
+  await page.getByRole('button', { name: 'Tải bộ nghe giọng nói' }).click();
+  await expect(page.getByText('Đã tải xong')).toBeVisible();
+  await shot(page, 'thiet-lap-tai.png');
 
   await completeSetup(page);
   await page.goto('/#/me/them-bai');

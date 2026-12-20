@@ -10,7 +10,7 @@ const LINKS = [
   { to: '/me/them-bai', label: 'Thêm bài' },
   { to: '/me/cach-tinh-diem', label: 'Cách tính điểm' },
   { to: '/me/sao-luu', label: 'Sao lưu' },
-  { to: '/me/khoa-azure', label: 'Khoá Azure' },
+  { to: '/me/khoa-azure', label: 'Azure (tuỳ chọn)' },
   { to: '/huong-dan', label: 'Hướng dẫn' },
 ];
 
@@ -36,7 +36,7 @@ export function ParentLayout() {
       </nav>
       <div className="page stack">
         {pending > 0 && (
-          <Banner kind="warn">Có {pending} lượt nói của bé chưa chấm được (do mạng hoặc Azure). Máy sẽ tự chấm lại khi có mạng.</Banner>
+          <Banner kind="warn">Có {pending} lượt nói của bé chưa chấm được (do mạng hoặc bộ chấm gặp lỗi). Máy sẽ tự chấm lại khi mở trang hoặc khi có mạng lại.</Banner>
         )}
         {settings && backupDue(settings, Date.now()) && (
           <Banner kind="info">Đã hơn 7 ngày chưa sao lưu. <NavLink to="/me/sao-luu">Sao lưu ngay</NavLink></Banner>

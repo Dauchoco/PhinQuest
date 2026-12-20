@@ -6,9 +6,8 @@ test('thiết lập lần đầu đi hết các bước và được nhớ sau k
   await page.goto('/');
   await expect(page).toHaveURL(/#\/thiet-lap/);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
-  await page.getByLabel(/Khoá Azure/).fill('my-key');
-  await page.getByRole('button', { name: 'Kiểm tra khoá' }).click();
-  await expect(page.getByText('Khoá dùng được')).toBeVisible();
+  await page.getByRole('button', { name: 'Tải bộ nghe giọng nói' }).click();
+  await expect(page.getByText('Đã tải xong')).toBeVisible();
   await page.getByRole('button', { name: /Nói thử/ }).click();
   await page.getByRole('button', { name: 'Nghe rõ, tiếp tục' }).click({ timeout: 10_000 });
   await page.getByRole('button', { name: 'Cho phép giữ dữ liệu' }).click();

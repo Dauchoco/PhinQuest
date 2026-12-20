@@ -73,7 +73,7 @@ export function getSpeechService(name?: EngineName): SpeechService {
 }
 
 const MESSAGES: Record<SpeechErrorKind, string> = {
-  'bad-key': 'Khoá Azure không đúng hoặc đã bị đổi. Vào mục "Khoá Azure" để kiểm tra lại khoá và vùng.',
+  'bad-key': 'Khoá Azure không đúng hoặc đã bị đổi. Vào mục "Azure (tuỳ chọn)" để kiểm tra lại khoá và vùng.',
   quota: 'Đã dùng hết lượt miễn phí của Azure trong tháng này (hoặc đang dùng quá nhanh). Thử lại sau ít phút, hoặc xem phần "Gặp lỗi?" trong hướng dẫn.',
   network: 'Không kết nối được mạng. Kiểm tra mạng internet rồi thử lại.',
   model: 'Chưa tải được bộ nghe giọng nói. Kiểm tra mạng internet rồi thử lại (chỉ cần mạng lần đầu).',

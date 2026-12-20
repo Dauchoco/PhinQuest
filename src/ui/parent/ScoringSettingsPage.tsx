@@ -17,6 +17,7 @@ const clone = (f: ScoreFormula): ScoreFormula => ({ enabled: { ...f.enabled }, w
 
 export function ScoringSettingsPage() {
   const { settings, update } = useSettings();
+  const local = !settings || settings.engine !== 'azure' || !settings.azureKey;
   const [draft, setDraft] = useState<ScoreFormula | null>(null);
   const [thresholdText, setThresholdText] = useState('');
   const [latest, setLatest] = useState<Attempt | null>(null);
@@ -52,7 +53,7 @@ export function ScoringSettingsPage() {
   return (
     <div className="stack">
       <h1>Cách tính độ chính xác</h1>
-      <p className="muted">Mỗi lần bé nói, Azure chấm bốn mặt. Mẹ chọn mặt nào được tính và mặt nào quan trọng hơn.
+      <p className="muted">Mỗi lần bé nói, máy chấm từng mặt. Mẹ chọn mặt nào được tính và mặt nào quan trọng hơn.
         Đổi cách tính thì mọi điểm cũ, sao và biểu đồ được tính lại theo cách mới.</p>
 
       <div className="card stack">
@@ -71,17 +72,21 @@ export function ScoringSettingsPage() {
         {ORDER.map((c) => (
           <div key={c} className="formula-row">
             <label className="row gap">
-              <input type="checkbox" checked={draft.enabled[c]} onChange={() => toggle(c)} />
-              <span><b>{COMPONENT_LABELS[c].name}</b> <span className="muted small">— {COMPONENT_LABELS[c].hint}</span></span>
+              <input type="checkbox" checked={draft.enabled[c] && !(local && c === 'prosody')}
+                disabled={local && c === 'prosody'} onChange={() => toggle(c)} />
+              <span><b>{COMPONENT_LABELS[c].name}</b> <span className="muted small">— {COMPONENT_LABELS[c].hint}
+                {local && c === 'fluency' && ' (chấm trên máy: ước tính theo chỗ ngừng lâu)'}</span></span>
             </label>
             <div className="row gap">
-              <input type="range" min={0} max={100} step={5} value={draft.weights[c]} disabled={!draft.enabled[c]}
+              <input type="range" min={0} max={100} step={5} value={draft.weights[c]} disabled={!draft.enabled[c] || (local && c === 'prosody')}
                 aria-label={`Mức quan trọng: ${COMPONENT_LABELS[c].name}`} onChange={(e) => weight(c, Number(e.target.value))} />
               <span className="num">{draft.weights[c]}</span>
             </div>
           </div>
         ))}
-        <p className="small muted">Ngữ điệu chỉ có khi bài chấm theo giọng Mỹ (en-US). Bài chấm giọng Anh tự bỏ ngữ điệu ra khỏi công thức.</p>
+        {local
+          ? <p className="small muted">Chấm trên máy chưa đo được ngữ điệu, nên ngữ điệu không được tính. Muốn có ngữ điệu thì cần khoá Azure (mục "Azure (tuỳ chọn)").</p>
+          : <p className="small muted">Ngữ điệu chỉ có khi bài chấm theo giọng Mỹ (en-US). Bài chấm giọng Anh tự bỏ ngữ điệu ra khỏi công thức.</p>}
         {noneOn && <p className="warn">Chưa bật mặt nào có mức quan trọng lớn hơn 0, nên tạm tính theo "Phát âm đúng".</p>}
 
         <label className="row gap">

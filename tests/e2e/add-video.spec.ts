@@ -22,7 +22,9 @@ test('thêm video, chọn đoạn, tách lời rồi mở trang cài đặt bài
   await page.getByLabel('Từ (phút:giây)').fill('0:02');
   await page.getByLabel('Đến (phút:giây)').fill('0:12');
   await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
-  await expect(page.getByText('Đang nghe lời thoại')).toBeVisible();
+  await expect(page.getByText(/Chuẩn bị bộ nghe giọng nói/)).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: /Tiến độ tải bộ nghe giọng nói/ })).toBeVisible();
+  await expect(page.getByText('Máy đang nghe video…')).toBeVisible();
   await expect(page).toHaveURL(/#\/me\/bai\//, { timeout: 20_000 });
   const lesson = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((r) => { const q = indexedDB.open('luyen-noi'); q.onsuccess = () => r(q.result); });
