@@ -23,6 +23,13 @@ beforeEach(async () => {
 });
 
 describe('scoreAndSave', () => {
+  it('bộ chấm treo quá lâu → lưu dạng chờ chấm, bé không bị kẹt', async () => {
+    window.__speechServiceOverride = { ...createMockSpeech(), assess: () => new Promise(() => {}) };
+    const a = await scoreAndSave({ lesson, sentence, mode: 'practice', rec, timeoutMs: 50 });
+    expect(a.status).toBe('pending');
+    expect(await getPendingWav(a.id)).toBeDefined();
+  });
+
   it('chấm được → lượt thử đã chấm, có bản ghi, giữ chữ câu lúc đó', async () => {
     window.__speechServiceOverride = createMockSpeech({ assessScores: [88] });
     const a = await scoreAndSave({ lesson, sentence, mode: 'practice', rec });

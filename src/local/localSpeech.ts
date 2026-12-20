@@ -8,8 +8,11 @@ import { scoreFromTokenProbs, type TokenProb } from './wordProbScore';
 type Pending = { resolve: (v: unknown) => void; reject: (e: unknown) => void };
 type Req = WorkerRequest extends infer R ? (R extends WorkerRequest ? Omit<R, 'id'> : never) : never;
 
+const newWhisperWorker = () => new Worker(new URL('./whisperWorker.ts', import.meta.url), { type: 'module' });
+
 /** Nói chuyện với Worker chạy Whisper. Một Worker cho cả trang. */
-class WhisperClient {
+export class WhisperClient {
+  constructor(private readonly makeWorker: () => Worker = newWhisperWorker) {}
   private worker: Worker | null = null;
   private nextId = 1;
   private pending = new Map<number, Pending>();
@@ -17,23 +20,23 @@ class WhisperClient {
 
   private ensure(): Worker {
     if (this.worker) return this.worker;
-    const w = new Worker(new URL('./whisperWorker.ts', import.meta.url), { type: 'module' });
+    const w = this.makeWorker();
     w.onmessage = (ev: MessageEvent<WorkerResponse>) => {
       const m = ev.data;
       if ('type' in m) { this.listeners.forEach((l) => l({ loadedBytes: m.loadedBytes, totalBytes: m.totalBytes })); return; }
       const p = this.pending.get(m.id);
       if (!p) return;
       this.pending.delete(m.id);
-      if (m.ok) p.resolve(m.result);
-      else p.reject(new SpeechError(m.kind, m.message));
+      if (m.ok) { p.resolve(m.result); return; }
+      const err = new SpeechError(m.kind, m.message);
+      p.reject(err);
+      // Lỗi không rõ có thể làm hỏng bộ chạy WASM (vd. thiếu bộ nhớ): bỏ Worker này, lần sau tạo mới.
+      if (m.kind === 'unknown') this.reset(err);
     };
     w.onerror = (ev) => {
       // Worker chết (thường do thiếu bộ nhớ): báo lỗi cho mọi việc đang chờ, lần sau tạo Worker mới.
       ev.preventDefault();
-      this.pending.forEach((p) => p.reject(new SpeechError('unknown', ev.message)));
-      this.pending.clear();
-      this.worker?.terminate();
-      this.worker = null;
+      this.reset(new SpeechError('unknown', ev.message));
     };
     this.worker = w;
     // Báo cho Worker địa chỉ gốc của trang để tìm thư mục ort/ (tin nhắn đầu tiên, Worker xử lý theo thứ tự).
@@ -48,6 +51,19 @@ class WhisperClient {
       this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
       this.ensure().postMessage({ ...req, id } as WorkerRequest, transfer);
     });
+  }
+
+  /** Huỷ mọi việc đang làm ngay lập tức (dừng hẳn Worker). Lần sau tạo Worker mới, mô hình nạp lại từ bộ nhớ đệm. */
+  cancel(): void {
+    this.reset(new DOMException('Đã huỷ', 'AbortError'));
+  }
+
+  private reset(reason: unknown): void {
+    const pending = [...this.pending.values()];
+    this.pending.clear();
+    this.worker?.terminate();
+    this.worker = null;
+    pending.forEach((p) => p.reject(reason));
   }
 
   onProgress(l: (p: LoadProgress) => void): () => void {
@@ -65,6 +81,8 @@ async function pcm16k(wav: Blob): Promise<Float32Array> {
 export function createLocalSpeech(client = new WhisperClient()): SpeechService {
   return {
     async checkKey() { /* chấm trên máy không cần khoá */ },
+
+    cancel() { client.cancel(); },
 
     async prepare(onProgress) {
       const off = onProgress ? client.onProgress(onProgress) : () => {};

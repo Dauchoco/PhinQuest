@@ -2,12 +2,15 @@ import type { Lesson, StoredVideo } from '../db/schema';
 import { deleteLesson, deleteVideo, replaceSentences, saveLesson, saveVideo as dbSaveVideo } from '../db/db';
 import { decodeSegment } from '../audio/decode';
 import { encodeWav } from '../audio/wav';
+import { markImporting, unmarkImporting } from './orphanVideos';
 import { getSpeechService, SpeechError, speechErrorMessage } from '../azure/speechService';
 import { phrasesToSentences } from './segment';
 import { DEFAULT_COVER } from './cover';
 
 export const MAX_FILE_BYTES = 1_000_000_000;
 export const MAX_RANGE_SEC = 15 * 60;
+/** Video gốc dài hơn thì đọc tiếng có thể hết bộ nhớ (trình duyệt giải mã cả file). */
+export const MAX_SOURCE_SEC = 60 * 60;
 export type ImportStage = 'saving' | 'extracting' | 'transcribing' | 'done';
 
 export class ImportError extends Error {
@@ -21,6 +24,7 @@ export function validateImport(
   if (file.size > MAX_FILE_BYTES) return 'File lớn hơn 1 GB. Hãy tải video ở chất lượng thấp hơn (ví dụ 480p hoặc 720p).';
   if (endSec <= startSec) return 'Điểm "Đến" phải sau điểm "Từ".';
   if (endSec > durationSec + 0.5) return 'Điểm "Đến" vượt quá độ dài video.';
+  if (durationSec > MAX_SOURCE_SEC) return 'Video dài hơn 60 phút, máy có thể không đủ bộ nhớ để đọc. Hãy cắt video ngắn lại (chỉ giữ phần cần học) rồi chọn lại.';
   if (endSec - startSec > MAX_RANGE_SEC) return 'Mỗi bài chỉ lấy tối đa 15 phút. Hãy chọn đoạn ngắn hơn (có thể tạo nhiều bài từ một video).';
   return null;
 }
@@ -54,6 +58,11 @@ export async function importVideo(
   const lessonId = crypto.randomUUID();
   const videoId = crypto.randomUUID();
   const check = () => { if (signal.aborted) throw new ImportError('Đã huỷ.'); };
+  const speech = getSpeechService();
+  // Bấm "Huỷ" thì dừng ngay bộ nghe (tách lời có thể mất nhiều phút).
+  const stop = () => speech.cancel?.();
+  signal.addEventListener('abort', stop);
+  markImporting(videoId);
   try {
     onStage('saving');
     await save({ id: videoId, blob: file, fileName: file.name, mimeType: file.type });
@@ -67,7 +76,7 @@ export async function importVideo(
     }
     check();
     onStage('transcribing');
-    const phrases = await getSpeechService().transcribe(encodeWav(samples, 16000), 'en-US');
+    const phrases = await speech.transcribe(encodeWav(samples, 16000), 'en-US');
     check();
     const sentences = phrasesToSentences(lessonId, phrases, startSec);
     if (sentences.length === 0) {
@@ -89,7 +98,10 @@ export async function importVideo(
   } catch (e) {
     await deleteLesson(lessonId).catch(() => {});
     await deleteVideo(videoId).catch(() => {});
-    throw toImportError(e);
+    throw signal.aborted ? new ImportError('Đã huỷ.') : toImportError(e);
+  } finally {
+    signal.removeEventListener('abort', stop);
+    unmarkImporting(videoId);
   }
 }
 

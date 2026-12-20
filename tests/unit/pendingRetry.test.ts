@@ -28,6 +28,12 @@ describe('retryPending', () => {
     expect(await retryPending()).toEqual({ scored: 0, stillPending: 2 });
     expect(await getPendingWav('p2')).toBeDefined();
   });
+  it('lỗi riêng của một lượt (không rõ) → bỏ qua lượt đó, vẫn chấm các lượt sau', async () => {
+    window.__speechServiceOverride = createMockSpeech({ assessScores: ['unknown', 80] });
+    expect(await retryPending()).toEqual({ scored: 1, stillPending: 1 });
+    expect((await listAttempts()).filter((a) => a.status === 'scored')).toHaveLength(1);
+    expect(await getPendingWav('p1')).toBeDefined();
+  });
   it('Azure không nghe ra tiếng → bỏ lượt thử đó', async () => {
     window.__speechServiceOverride = createMockSpeech({ assessScores: ['no-speech', 80] });
     expect(await retryPending()).toEqual({ scored: 1, stillPending: 0 });

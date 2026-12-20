@@ -31,6 +31,12 @@ export function AddVideoPage() {
   const busy = stage !== null && stage !== 'done';
 
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  // Rời trang khi đang tách lời thì huỷ luôn (không để việc chạy ngầm rồi tự nhảy sang trang sửa bài).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; abortRef.current?.abort(); };
+  }, []);
 
   useEffect(() => {
     if (!busy) return;
@@ -58,20 +64,26 @@ export function AddVideoPage() {
     setError(null);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
+    const stopSpeech = () => getSpeechService().cancel?.();
+    ctrl.signal.addEventListener('abort', stopSpeech);
     try {
       setModelProgress(null);
       setStage('model');
       try {
         await getSpeechService().prepare?.(setModelProgress);
       } catch (e) {
+        if (ctrl.signal.aborted) throw new Error('Đã huỷ.');
         throw new Error(speechErrorMessage(e instanceof SpeechError ? e : new SpeechError('model', String(e))));
       }
       if (ctrl.signal.aborted) throw new Error('Đã huỷ.');
       const id = await importVideo(file, from, to, setStage, ctrl.signal);
-      navigate(`/me/bai/${id}`);
+      if (mounted.current) navigate(`/me/bai/${id}`);
     } catch (e) {
+      if (!mounted.current) return;
       setError((e as Error).message);
       setStage(null);
+    } finally {
+      ctrl.signal.removeEventListener('abort', stopSpeech);
     }
   }
 
@@ -144,7 +156,7 @@ export function AddVideoPage() {
           {stage === 'model' && modelProgress
             ? <ModelProgress progress={modelProgress} />
             : <div className="progress-indeterminate"><span /></div>}
-          <p className="muted small">Có thể mất vài phút. Đừng đóng trang này.</p>
+          <p className="muted small">Có thể mất vài phút. Đừng đóng hay rời trang này (rời trang là huỷ).</p>
           <button className="btn" onClick={() => abortRef.current?.abort()}>Huỷ</button>
         </div>
       )}

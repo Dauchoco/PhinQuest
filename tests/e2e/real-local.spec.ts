@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /** Chạy mô hình Whisper thật (tải ~80 MB từ huggingface.co). Chỉ chạy khi E2E_REAL=1. */
 test.skip(!process.env.E2E_REAL, 'chỉ chạy khi E2E_REAL=1');
+test.skip(!!process.env.E2E_PREVIEW, 'trang thử local-harness chỉ có ở bản dev');
 test.setTimeout(600_000);
 
 test('bộ nghe trên máy: tách hội thoại đúng chữ và đúng người nói; chấm phân biệt nói đúng/sai', async ({ page }) => {

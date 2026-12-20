@@ -270,7 +270,7 @@ Người dùng chọn "Miễn phí trên máy". Phần này **thay thế** mọi
 
 - **Bộ nghe giọng nói** là mô hình Whisper `onnx-community/whisper-base.en_timestamped` (bản lượng tử hoá q8,
   khoảng 80 MB), chạy trong trình duyệt bằng `@huggingface/transformers` (WASM), trong một Web Worker để giao diện
-  không bị đơ. Tải một lần từ Hugging Face rồi trình duyệt giữ lại; sau đó chạy được khi mất mạng. Các file
+  không bị đơ. Tải một lần từ Hugging Face rồi trình duyệt giữ lại (trang vẫn cần mạng để mở, vì không có service worker). Các file
   chạy mô hình (onnxruntime WASM) đi kèm trang, không tải từ CDN ngoài. Âm thanh không rời khỏi máy.
 - **Tách lời video:** Whisper chép lời kèm thời gian từng từ; chia câu theo dấu câu như cũ.
   **Phân biệt người nói:** Whisper không làm việc này. Máy tự đoán bằng cách đo cao độ và âm sắc của từng câu

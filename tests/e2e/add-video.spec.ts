@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { completeSetup, mockSpeech } from './helpers';
+import { completeSetup, mockSpeech, readDb } from './helpers';
 
 const phrases = [
   { speaker: 1, startMs: 0, endMs: 2000, text: 'Do you have a pet?', words: [
@@ -45,4 +45,20 @@ test('đoạn chọn sai thì báo và không cho bắt đầu', async ({ page }
   await page.getByLabel('Đến (phút:giây)').fill('0:50');
   await expect(page.getByText('vượt quá độ dài video')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bắt đầu tách lời' })).toBeDisabled();
+});
+
+test('rời trang khi đang tách lời → huỷ, không tự nhảy sang trang sửa bài, không để lại video', async ({ page }) => {
+  await mockSpeech(page, { phrases, delayMs: 1500 });
+  await completeSetup(page);
+  await page.goto('/#/me/them-bai');
+  await page.getByTestId('video-file').setInputFiles('tests/fixtures/dialog.mp4');
+  await expect(page.getByLabel('Đến (phút:giây)')).not.toHaveValue('0:00');
+  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await expect(page.getByText(/Chuẩn bị bộ nghe giọng nói/)).toBeVisible();
+  await page.getByRole('link', { name: 'Thống kê' }).click();
+  await expect(page).toHaveURL(/#\/me$/);
+  await page.waitForTimeout(7000);
+  await expect(page).toHaveURL(/#\/me$/);
+  expect(await readDb<any[]>(page, 'lessons')).toEqual([]);
+  expect(await readDb<any[]>(page, 'videos')).toEqual([]);
 });

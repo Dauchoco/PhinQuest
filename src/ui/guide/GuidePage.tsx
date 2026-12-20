@@ -62,7 +62,7 @@ export function GuidePage() {
             <li><b>Máy tính Windows</b> (laptop là được).</li>
             <li><b>Trình duyệt Google Chrome hoặc Microsoft Edge</b> (Edge có sẵn trong Windows). Trình duyệt khác như Cốc Cốc, Firefox chưa được thử.</li>
             <li><b>Micro</b>: micro có sẵn trong laptop dùng được. Tai nghe có micro thì bé nghe rõ hơn và máy chấm chính xác hơn vì ít tiếng ồn.</li>
-            <li><b>Mạng internet</b> chỉ cần lần đầu, để tải bộ nghe giọng nói (khoảng 80 MB) và mở trang. Sau đó thêm bài và chấm điểm đều chạy ngay trên máy.</li>
+            <li><b>Mạng internet</b> để mở trang; lần đầu còn phải tải bộ nghe giọng nói (khoảng 80 MB). Tách lời và chấm điểm chạy ngay trên máy, tiếng của bé không gửi đi đâu.</li>
             <li><b>Máy không quá yếu</b>: laptop mua trong khoảng 6–7 năm gần đây, RAM từ 4 GB là chạy được. Máy yếu vẫn chạy, chỉ chậm hơn.</li>
             <li><b>Video hội thoại</b> đã tải về máy thành file (mp4, webm…). Trang này không tải video từ YouTube; mẹ dùng một trang tải video bất kỳ để lưu về trước.</li>
           </ul>

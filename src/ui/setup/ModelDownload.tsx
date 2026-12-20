@@ -24,7 +24,7 @@ export function ModelProgress({ progress }: { progress: LoadProgress | null }) {
   );
 }
 
-/** Tải bộ nghe giọng nói (mô hình Whisper) về trình duyệt. Chỉ cần mạng lần đầu. */
+/** Tải bộ nghe giọng nói (mô hình Whisper) về trình duyệt. Chỉ phải tải một lần. */
 export function ModelDownload({ onReady }: { onReady: () => void }) {
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
   const [progress, setProgress] = useState<LoadProgress | null>(null);
@@ -49,7 +49,7 @@ export function ModelDownload({ onReady }: { onReady: () => void }) {
   return (
     <div className="stack">
       <p>Bộ nghe giọng nói giúp máy tách lời từ video và chấm phát âm của bé, ngay trên máy này, không gửi tiếng
-        của bé đi đâu. Tải một lần, khoảng {WHISPER_APPROX_MB} MB; các lần sau dùng luôn, không cần mạng.</p>
+        của bé đi đâu. Tải một lần, khoảng {WHISPER_APPROX_MB} MB; các lần sau trình duyệt dùng lại, không phải tải nữa.</p>
       {state === 'idle' && (
         <button className="btn btn-primary btn-big" onClick={start}>Tải bộ nghe giọng nói</button>
       )}

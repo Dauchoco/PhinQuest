@@ -16,8 +16,9 @@ export async function resampleTo16kMono(buf: AudioBuffer): Promise<Float32Array>
 export async function decodeSegment(
   file: Blob, startSec: number, endSec: number,
 ): Promise<{ samples: Float32Array; sampleRate: 16000 }> {
-  const ctx = new AudioContext();
-  try {
+  // Giải mã thẳng ở 16 kHz: bộ nhớ chỉ bằng 1/3 so với 48 kHz (trình duyệt giải mã cả file một lần).
+  const ctx = new OfflineAudioContext(1, 1, TARGET_RATE);
+  {
     const full = await ctx.decodeAudioData(await file.arrayBuffer());
     const rate = full.sampleRate;
     const from = Math.max(0, Math.floor(startSec * rate));
@@ -28,7 +29,5 @@ export async function decodeSegment(
       part.copyToChannel(full.getChannelData(ch).subarray(from, from + len), ch);
     }
     return { samples: await resampleTo16kMono(part), sampleRate: TARGET_RATE };
-  } finally {
-    void ctx.close();
   }
 }

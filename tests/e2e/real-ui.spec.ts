@@ -25,3 +25,21 @@ test('thiết lập tải bộ nghe thật, rồi thêm bài tách đúng 5 câu
   expect(sentences).toHaveLength(5);
   expect(sentences.map((s) => s.speaker)).toEqual(['A', 'B', 'A', 'B', 'B']);
 });
+
+test('bấm Huỷ khi máy đang nghe video thì dừng ngay', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await page.getByRole('button', { name: 'Tải bộ nghe giọng nói' }).click();
+  await expect(page.getByText('Đã tải xong')).toBeVisible({ timeout: 300_000 });
+  await page.getByRole('button', { name: /Nói thử/ }).click();
+  await page.getByRole('button', { name: 'Nghe rõ, tiếp tục' }).click({ timeout: 10_000 });
+  await page.getByRole('button', { name: 'Cho phép giữ dữ liệu' }).click();
+  await page.getByRole('button', { name: /Xong! Thêm bài đầu tiên/ }).click();
+  await page.getByTestId('video-file').setInputFiles('tests/fixtures/speech/dialog-speech.mp4');
+  await expect(page.getByLabel('Đến (phút:giây)')).not.toHaveValue('0:00');
+  await page.getByRole('button', { name: 'Bắt đầu tách lời' }).click();
+  await expect(page.getByText('Máy đang nghe video…')).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Huỷ' }).click();
+  await expect(page.getByText('Đã huỷ.')).toBeVisible({ timeout: 1500 });
+  expect(await readDb<any[]>(page, 'videos')).toEqual([]);
+});
