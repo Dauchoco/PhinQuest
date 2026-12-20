@@ -14,6 +14,7 @@ cuối bài bé đóng vai một người trong video. Phụ huynh xem thống k
 - Hướng dẫn cho người dùng: mở trang rồi vào `#/huong-dan` (có bản PDF trong `public/huong-dan/`).
 - Hướng dẫn tạo khoá Azure (không bắt buộc): `docs/huong-dan-tao-khoa-azure.md`.
 - Thiết kế: `docs/superpowers/specs/2026-12-19-luyen-noi-tieng-anh-design.md`.
+- Quyết định khi làm và lỗi nhỏ còn để lại: `docs/quyet-dinh-khi-lam.md`.
 
 ## Phát triển
 
