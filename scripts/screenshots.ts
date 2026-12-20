@@ -70,7 +70,7 @@ test('chụp ảnh cho hướng dẫn', async ({ page }) => {
   await page.screenshot({ path: OUT + 'thong-ke.png', fullPage: false });
 
   await page.goto('/#/me/cach-tinh-diem');
-  await expect(page.getByText(/câu gần nhất/)).toBeVisible();
+  await expect(page.getByText(/Với mốc này, con đạt/)).toBeVisible();
   await shot(page, 'cach-tinh-diem.png');
 
   await page.goto('/#/me/sao-luu');

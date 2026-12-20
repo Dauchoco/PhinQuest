@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Attempt, Component, ScoreFormula } from '../../db/schema';
 import { listAttempts } from '../../db/db';
-import { PRESETS, computeScore } from '../../scoring/formula';
+import { PRESETS, computeScore, isPassed } from '../../scoring/formula';
 import { useSettings } from '../settingsContext';
 
 export const COMPONENT_LABELS: Record<Component, { name: string; hint: string }> = {
@@ -20,14 +20,14 @@ export function ScoringSettingsPage() {
   const local = !settings || settings.engine !== 'azure' || !settings.azureKey;
   const [draft, setDraft] = useState<ScoreFormula | null>(null);
   const [thresholdText, setThresholdText] = useState('');
-  const [latest, setLatest] = useState<Attempt | null>(null);
+  const [recent, setRecent] = useState<Attempt[] | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (settings && !draft) { setDraft(clone(settings.formula)); setThresholdText(String(settings.formula.passThreshold)); }
   }, [settings, draft]);
   useEffect(() => {
-    void listAttempts({ status: 'scored' }).then((list) => setLatest(list[list.length - 1] ?? null));
+    void listAttempts({ status: 'scored' }).then((list) => setRecent(list.filter((a) => a.components).slice(-10)));
   }, []);
 
   if (!draft) return null;
@@ -47,8 +47,10 @@ export function ScoringSettingsPage() {
     if (text.trim() !== '' && Number.isFinite(v)) change({ ...clone(draft), passThreshold: Math.max(0, Math.min(100, Math.round(v))) });
   };
   const noneOn = ORDER.every((c) => !draft.enabled[c] || draft.weights[c] <= 0);
-  const presetValue = same(draft, PRESETS.beginner) ? 'beginner' : same(draft, PRESETS.advanced) ? 'advanced' : 'custom';
-  const example = latest?.components ? computeScore(latest.components, draft) : null;
+  const presetValue = same(draft, PRESETS.easy) ? 'easy' : same(draft, PRESETS.beginner) ? 'beginner'
+    : same(draft, PRESETS.advanced) ? 'advanced' : 'custom';
+  const scores = (recent ?? []).map((a) => computeScore(a.components!, draft));
+  const passedCount = scores.filter((v) => isPassed(v, draft)).length;
 
   return (
     <div className="stack">
@@ -60,9 +62,11 @@ export function ScoringSettingsPage() {
         <label className="row gap">
           <span>Chọn nhanh</span>
           <select value={presetValue} onChange={(e) => {
+            if (e.target.value === 'easy') setPreset(PRESETS.easy);
             if (e.target.value === 'beginner') setPreset(PRESETS.beginner);
             if (e.target.value === 'advanced') setPreset(PRESETS.advanced);
           }}>
+            <option value="easy">Dễ (bé mới tập)</option>
             <option value="beginner">Mới bắt đầu (phát âm + đủ từ)</option>
             <option value="advanced">Nâng cao (cả bốn)</option>
             {presetValue === 'custom' && <option value="custom">Tự chỉnh</option>}
@@ -95,10 +99,17 @@ export function ScoringSettingsPage() {
           <span className="muted small">câu được từ mốc này trở lên thì có dấu ✔</span>
         </label>
 
-        <p className="example">
-          {example === null ? 'Bé chưa có câu nào được chấm, nên chưa có ví dụ.'
-            : <>Với cách tính này, câu gần nhất của bé (“{latest!.sentenceText}”) được <b>{example}%</b>.</>}
-        </p>
+        <div className="example stack">
+          <b>Điểm thật của con</b>
+          {recent === null ? null : scores.length === 0
+            ? <p className="muted">Con chưa có lượt nào được chấm. Cho con nói vài bài rồi quay lại đây để chọn mốc đạt.</p>
+            : <>
+              <p className="small muted">{scores.length} lượt gần nhất, tính theo cách đang chỉnh: {scores.map((v, i) => (
+                <span key={i} className={isPassed(v, draft) ? 'ok' : undefined}>{v}%{i < scores.length - 1 ? ', ' : ''}</span>
+              ))}</p>
+              <p>Với mốc này, con đạt <b>{passedCount}/{scores.length} lượt</b>.</p>
+            </>}
+        </div>
 
         <div className="row gap">
           <button className="btn" onClick={() => setPreset(PRESETS.beginner)}>Về mặc định</button>

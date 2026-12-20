@@ -129,16 +129,18 @@ export function GuidePage() {
           <h3>Thống kê</h3>
           <p>Vào <b>Chỗ của mẹ → Thống kê</b>: độ chính xác trung bình (so với kỳ trước), số buổi và thời gian luyện, số câu đã đạt,
             biểu đồ theo ngày, bé yếu ở mặt nào, các từ bé hay nói sai (nghe giọng gốc và giọng bé), và từng bài (bấm vào để nghe lại từng lần bé nói).
+            Thẻ <b>Tóm tắt</b> ở trên cùng cho biết nhanh con luyện mấy buổi, nói bao nhiêu lượt, câu nào khó nhất (bấm nghe giọng mẫu và giọng con), từ nào hay sai.
             Ở đây mẹ cũng sửa hoặc xoá bài, và xoá bớt bản ghi giọng cũ cho nhẹ máy (điểm số vẫn giữ).</p>
           <Shot name="thong-ke.png" alt="Bảng thống kê cho mẹ" />
           <h3>Cách tính điểm</h3>
           <p>Mỗi lần bé nói, máy chấm các mặt: <b>phát âm đúng</b>, <b>nói đủ từ</b>, <b>trôi chảy</b> (chấm trên máy chỉ ước tính theo chỗ bé ngừng lâu)
             và <b>ngữ điệu</b> (chỉ có khi chấm bằng Azure).
-            Vào <b>Chỗ của mẹ → Cách tính điểm</b> để bật/tắt từng mặt, kéo mức quan trọng và đặt <b>mốc đạt</b> (mặc định 70).
+            Vào <b>Chỗ của mẹ → Cách tính điểm</b> để bật/tắt từng mặt, kéo mức quan trọng và đặt <b>mốc đạt</b> (mặc định 70; mức <b>Dễ (bé mới tập)</b> là 55).
+            Đạt mốc là được ít nhất 4 sao.
             Mặc định chỉ tính phát âm và đủ từ, vì trôi chảy và ngữ điệu thường kéo điểm của trẻ 6–7 tuổi xuống thấp.
             Đổi cách tính thì mọi điểm cũ được tính lại theo cách mới.</p>
           <Shot name="cach-tinh-diem.png" alt="Màn hình cách tính điểm" />
-          <p className="tip">Máy chấm giọng trẻ em chưa hoàn hảo, nhất là khi chấm ngay trên máy: máy so tiếng bé với câu mẫu, từ nào nghe khác hẳn thì bị đỏ. Tuần đầu, mẹ nên tự nói thử vài câu (đọc đúng và cố tình đọc sai) để xem điểm ra sao, rồi chỉnh mốc đạt cho hợp với bé.</p>
+          <p className="tip">Máy chấm giọng trẻ em chưa hoàn hảo, nhất là khi chấm ngay trên máy: máy so tiếng bé với câu mẫu, từ nào nghe khác hẳn thì bị đỏ. Tuần đầu, cho con nói vài bài, rồi vào <b>Cách tính điểm</b> xem mục <b>Điểm thật của con</b> (10 lượt gần nhất): kéo mốc đạt và xem con đạt bao nhiêu lượt. Con nói đúng mà hay bị chấm thấp thì chọn mức <b>Dễ</b>.</p>
         </Section>
 
         <Section id="sao-luu" n={6} title="Sao lưu và khôi phục">
