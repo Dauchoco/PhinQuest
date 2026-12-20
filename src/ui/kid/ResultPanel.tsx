@@ -17,7 +17,7 @@ export function ResultPanel({ attempt, sentence, formula, onPlayWord }: {
     );
   }
   const score = computeScore(attempt.components, formula);
-  const stars = starsFor(score);
+  const stars = starsFor(score, formula.passThreshold);
   const passed = isPassed(score, formula);
   return (
     <div className="result stack">

@@ -1,6 +1,11 @@
 import type { Attempt, ScoreComponents, ScoreFormula, WordScore } from '../db/schema';
 
-export const PRESETS: Record<'beginner' | 'advanced', ScoreFormula> = {
+export const PRESETS: Record<'easy' | 'beginner' | 'advanced', ScoreFormula> = {
+  easy: {
+    enabled: { accuracy: true, completeness: true, fluency: false, prosody: false },
+    weights: { accuracy: 70, completeness: 30, fluency: 0, prosody: 0 },
+    passThreshold: 55,
+  },
   beginner: {
     enabled: { accuracy: true, completeness: true, fluency: false, prosody: false },
     weights: { accuracy: 70, completeness: 30, fluency: 0, prosody: 0 },
@@ -32,12 +37,15 @@ export function isPassed(score: number, f: ScoreFormula): boolean {
   return score >= f.passThreshold;
 }
 
-export function starsFor(score: number): 1 | 2 | 3 | 4 | 5 {
-  if (score < 40) return 1;
-  if (score < 55) return 2;
-  if (score < 70) return 3;
-  if (score < 85) return 4;
-  return 5;
+/**
+ * Sao theo mốc đạt: đạt mốc là 4 sao, đi được nửa đường từ mốc tới 100 là 5 sao.
+ * Dưới mốc: dưới 4/7 mốc là 1 sao, dưới 11/14 mốc là 2 sao, còn lại 3 sao. Mốc 70 cho đúng ngưỡng 40/55/70/85.
+ */
+export function starsFor(score: number, threshold = 70): 1 | 2 | 3 | 4 | 5 {
+  if (score >= threshold) return 2 * score >= threshold + 100 ? 5 : 4;
+  if (score * 7 < threshold * 4) return 1;
+  if (score * 14 < threshold * 11) return 2;
+  return 3;
 }
 
 export function wordColor(w: WordScore): 'green' | 'orange' | 'red' {

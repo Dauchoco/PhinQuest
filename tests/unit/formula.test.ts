@@ -32,8 +32,20 @@ describe('isPassed / starsFor / wordColor / bestScore', () => {
     expect(isPassed(70, PRESETS.beginner)).toBe(true);
     expect(isPassed(69, PRESETS.beginner)).toBe(false);
   });
-  it('ranh giới sao', () => {
-    expect([39, 40, 54, 55, 69, 70, 84, 85, 100].map(starsFor)).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5]);
+  it('ranh giới sao với mốc 70 giữ như cũ', () => {
+    expect([39, 40, 54, 55, 69, 70, 84, 85, 100].map((s) => starsFor(s, 70))).toEqual([1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(starsFor(69)).toBe(3);
+  });
+  it('sao theo mốc đạt: đạt là ít nhất 4 sao', () => {
+    expect([starsFor(55, 55), starsFor(54, 55), starsFor(77, 55), starsFor(78, 55)]).toEqual([4, 3, 4, 5]);
+    expect([starsFor(31, 55), starsFor(32, 55), starsFor(43, 55), starsFor(44, 55)]).toEqual([1, 2, 2, 3]);
+  });
+  it('sao với mốc 0 và 100 vẫn trong 1..5', () => {
+    expect([starsFor(0, 0), starsFor(50, 0), starsFor(100, 0)]).toEqual([4, 5, 5]);
+    expect([starsFor(0, 100), starsFor(99, 100), starsFor(100, 100)]).toEqual([1, 3, 5]);
+  });
+  it('mức Dễ: như Mới bắt đầu, mốc đạt 55', () => {
+    expect(PRESETS.easy).toEqual({ ...PRESETS.beginner, passThreshold: 55 });
   });
   it('màu từ', () => {
     expect(wordColor({ word: 'a', errorType: 'Omission', accuracy: 0 })).toBe('red');
